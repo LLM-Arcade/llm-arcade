@@ -110,6 +110,7 @@ pnpm art:budget
 ```
 
 Play the affected `/dev/<slug>` and `/game/<slug>` routes with touch and
-keyboard as well. Hosted checks require separate approval; the historical
-`.claude/skills/verify` scripts predate automatic guest creation and cannot
-guarantee read-only access to the Worker.
+keyboard as well. Hosted checks require separate approval. The read-only
+`.claude/skills/verify` browser guard blocks and reports automatic guest
+creation as an unexpected write. It does not replace a guest playtest.
+Use new schema-2 receipts; the old guard covered only Supabase.

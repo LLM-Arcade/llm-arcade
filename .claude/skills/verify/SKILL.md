@@ -9,14 +9,14 @@ The answer key is `acceptance.md` in this folder, read from `origin/dev` only. E
 its expected value from the key or from live production, never from the build under test. A
 branch that edits the key fails KEY. The key changes only in its own PR.
 
-The skill drives the site as an anonymous visitor. It never submits a form, never signs up or
-logs in, and never uploads. The local build reads production Supabase with the public anon key,
-so a write would be real. The tab fails every request to Supabase that is not a read (GET, or a
-POST to an RPC named `get_*`) before it leaves the browser. D11 is the one row that presses PLAY.
-That click calls `increment_play_count`, and the guard is there to stop it (on 2026-11-02 the app
-never sent it, because it does not await the query). Every blocked write is tagged with its
-phase. One made while D11's game plays goes to `blockedDuringD11`. Any other, before D11 or after
-it (H1's `/dev` pages included), goes to `unexpectedWrites` and fails GUARD.
+The skill drives the site as an anonymous visitor. It never submits a form, signs up,
+logs in, or uploads. The tab allows GET, HEAD and OPTIONS. POST is restricted to
+Worker community selects and named read RPCs on the tested origin(s), plus legacy
+Supabase `get_*` RPCs. Other writes are blocked before they leave the tab. D11 is
+the one row that presses PLAY. Writes in its play phase go to `blockedDuringD11`.
+All others, **including automatic guest creation on page load**, go to
+`unexpectedWrites` and fail GUARD. Use fresh schema-2 receipts from both sides;
+schema 1 did not guard Worker writes. Do not run a live check without approval.
 
 The skill runs on two hosts, because each reaches something the other cannot:
 
@@ -53,7 +53,7 @@ The summary ends with these lines:
   says `HUMAN`. A10, A11 and D12 have one result, on the build side. Every other row needs a
   build result and a live result. A result on one side never covers the other.
 - `PASS|FAIL INVARIANTS failed_build=N failed_live=N`: invariant rows that failed, per side.
-- `PASS|FAIL GUARD`: whether the site tried to write to Supabase while the skill browsed.
+- `PASS|FAIL GUARD`: whether the tab tried a write outside D11.
 - `TARGETS targets_failed_build=N targets_failed_live=N build:[...] live:[...]`.
 - `VERIFY_RESULT=pass|fail ...`. `pass` means KEY, RECEIPT, every invariant on both sides, COVER and
   GUARD passed. Targets and CHANGED do not change it. A PR that claims a target row must show
@@ -228,7 +228,7 @@ approved mockups. Fix the check before a design uses one.
 | `scripts/live.sh OUT KEY_MD [CHROME] [SITE]` | The live half |
 | `scripts/run-all.sh LIVE_DIR [REPO]` | The whole build run |
 | `scripts/browser.mjs SIDE BASE KEY_JSON CHROME EVIDENCE [DEV_URL]` | Every browser row on one side |
-| `scripts/cdp.mjs` | The DevTools client and the Supabase write guard |
+| `scripts/cdp.mjs` | The DevTools client and read-only request guard |
 | `scripts/repo.mjs` | A10 from `ci.log`, and D12 |
 | `scripts/parity.mjs KEY_JSON EVIDENCE` | A11 |
 | `scripts/receipt.mjs KEY_JSON FILE` | Checks one receipt against the key, and live against production |

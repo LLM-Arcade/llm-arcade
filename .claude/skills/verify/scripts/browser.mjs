@@ -168,7 +168,9 @@ async function settle(tab) {
 
 let tab;
 try {
-  tab = await launch(chrome);
+  const origins = new Set([origin]);
+  if (side === 'build' && devUrl) origins.add(new URL(devUrl).origin);
+  tab = await launch(chrome, origins);
 } catch (e) {
   console.log(`FAIL    BROWSER ${side} could not launch ${chrome}: ${e.message}`);
   console.log('BROWSER_RESULT=fail');
@@ -561,8 +563,8 @@ const numbered = pages.flatMap((p) => v[p].numbers.map((n) => ({ p, ...n })));
     'mockup: Shared/sprints/2026-11-01-riso-teletext-sites/prototype-k/arcade-home.html']);
 }
 
-// D11, last, because it starts a game. The PLAY button fires increment_play_count, a Supabase
-// write, which the tab's guard fails before it leaves the browser. Events from the play phase are
+// D11, last, because it starts a game. The PLAY button posts a play count,
+// which the tab's guard fails before it leaves the browser. Events from the play phase are
 // D11's own. Every other phase is loading, which the guard and the load rows judge.
 {
   const bad = [];
@@ -645,9 +647,10 @@ const pathOf = (u) => {
   }
 };
 const loading = (entries, routes) => entries.filter((e) => e.phase === 'load' && routes.includes(pathOf(e.at)));
-const blockedUrls = new Set(tab.log.blocked.map((b) => b.url));
+// A failed select and a blocked insert may have exactly the same URL.
+const blockedRequests = new Set(tab.log.blocked.map((b) => b.networkId).filter(Boolean));
 {
-  const bad = loading(tab.log.errors, [...pages, ...slugs]).filter((e) => !blockedUrls.has(e.url)).map((e) => `${pathOf(e.at)} ${e.text}`);
+  const bad = loading(tab.log.errors, [...pages, ...slugs]).filter((e) => !blockedRequests.has(e.networkId)).map((e) => `${pathOf(e.at)} ${e.text}`);
   report('A8', !bad.length, `no uncaught exception or error log on any load of ${pages.length} pages and ${slugs.length} cabinets`, [...new Set(bad)]);
 }
 {
@@ -672,7 +675,7 @@ const d11Blocked = tab.log.blocked.filter((b) => b.phase === 'play').map((b) => 
 const unexpected = tab.log.blocked.filter((b) => b.phase !== 'play').map((b) => b.text);
 writeFileSync(join(evidence, `browser-${side}.json`), JSON.stringify({ schema: RECEIPT_SCHEMA, side, base, chrome: tab.product,
   finished: new Date().toISOString(), results, text, blockedDuringD11: d11Blocked, unexpectedWrites: unexpected }, null, 1));
-if (unexpected.length) console.log(`FAIL    GUARD ${side} the site tried to write to Supabase while browsing: ${[...new Set(unexpected)].join(', ')}`);
+if (unexpected.length) console.log(`FAIL    GUARD ${side} blocked writes while browsing: ${[...new Set(unexpected)].join(', ')}`);
 if (d11Blocked.length) console.log(`        guard failed ${d11Blocked.length} write(s) during D11's PLAY click: ${[...new Set(d11Blocked)].join(', ')}`);
 const failed = results.filter((r) => r.status === 'invariant' && r.verdict === 'FAIL').length + (unexpected.length ? 1 : 0);
 const targets = results.filter((r) => r.status === 'target' && r.verdict !== 'PASS').length;

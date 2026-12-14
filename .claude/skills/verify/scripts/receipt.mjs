@@ -8,7 +8,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const RECEIPT_SCHEMA = 1;
+// A v1 live run only intercepted Supabase, not the same-origin Worker.
+export const RECEIPT_SCHEMA = 2;
 export const PRODUCTION = 'https://www.llmarcade.fun';
 // A10 and D12 run on the checkout and A11 compares the two sides. Their one result is the build's.
 export const BUILD_ONLY = new Set(['A10', 'A11', 'D12']);

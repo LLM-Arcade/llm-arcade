@@ -36,14 +36,16 @@ Worker catalog. New games use C++20, Wasm and hand-authored static art. See
 `src/games/native/` and `scripts/harness/originals.mjs`. The first two
 games on this host were Canyon Courier and Lantern Grove.
 
-**Next:** Jeff requested reviewed promotion to `dev`, then `prod`. The
-feature branch has not been published. Restore GitHub push/PR access, review
-the changes and rerun checks on the final PR head. Verify Vercel's Production
-Branch directly and agree the exact preview origin before changing Worker
-trust (currently the recovery branch). Do not reinitialize D1. The historical
-browser verifier needs a Worker-aware write guard before live use. Its A2
-redirect expectations predate guest cards and Clerk; reconcile separately,
-not by hiding guest settings or changing the acceptance key in this branch.
+**Next:** Jeff opened [PR #7](https://github.com/LLM-Arcade/llm-arcade/pull/7)
+into `dev` at `9a73de5`. Its Linux Wasm step failed. Get the failed step
+log from the signed-in host, fix it and repeat review and checks on the
+final SHA. Preview is behind Vercel SSO and the preview Worker still trusts
+the recovery branch; confirm the exact origin before changing it. Do not
+reinitialize D1. The schema-2 verifier blocks startup guest creation and
+reports it as an unexpected write. Its A2 redirects predate guest cards
+and Clerk. Reconcile separately, without weakening the guard or editing
+the acceptance key in this branch. Verify Vercel's Production Branch
+directly before opening the `dev` → `prod` PR.
 
 ## Historical notes (not current setup instructions)
 

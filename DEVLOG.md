@@ -1392,3 +1392,24 @@ until the user signs in on llmarcade.fun in the driven browser.
   guard misses automatic Worker writes. Guest redirects also differ from
   A2. The acceptance key remains unchanged. Verify Vercel's production
   branch, review exact preview trust and follow `README.md` for rollout.
+
+## PR #7 review and verifier write protection (2026-12-14)
+
+- At `9a73de5`, the hosted backend passed. The Linux `check` job stopped
+  at the Wasm step before frontend CI. The Linux wheel hash matches PyPI
+  and all four Windows rebuilds matched Git. The public annotation only
+  reports exit 1, not which command failed. Do not skip the binary diff.
+- Changed the verifier's CDP interception to allow known same-origin
+  Worker reads while blocking guest creation, play counts and other writes.
+  Match guard-induced errors by request ID, not URL: selects and mutations
+  use the same endpoints. Schema 2 rejects old unguarded receipts. No
+  acceptance key changes or exemptions for startup guest creation.
+- A local Chrome fixture received just the two approved reads from twelve
+  requests. With the same guard, local Brickstorm rendered without creating
+  a guest cookie or increasing its play count. The startup write was logged
+  in the load phase and the play count in the play phase. These are guard
+  tests, not live/build verifier receipts. The standalone Chrome launcher
+  failed to start Crashpad in the Windows sandbox.
+- Read-only preflight: Vercel reported Ready but redirected to SSO. Preview
+  and production use separate D1s with no new game/medal collisions. No
+  Worker or D1 changes, no merges.

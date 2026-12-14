@@ -8,14 +8,38 @@ import { join } from 'node:path';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// The site reads Supabase with the public anon key, so any write would be real. Reads are GET,
-// and the read-only RPCs are POSTs named get_*. Every other request to Supabase is failed here,
-// before it leaves the browser, and recorded.
-const SUPABASE = /^https:\/\/[a-z0-9]+\.supabase\.co\//;
-const allowedSupabase = (method, url) => ['GET', 'HEAD', 'OPTIONS'].includes(method) ||
-  (method === 'POST' && /^\/rest\/v1\/rpc\/get_[a-z_]+$/.test(new URL(url).pathname));
+// Worker reads and mutations share the same POST routes. Allow only the
+// known reads on the origins under test, never a missing or opaque body.
+const readRpcs = new Set(['get_game_social_summary', 'get_game_achievements', 'get_user_top_scores', 'get_rail_loadout']);
+function isRead({ method, url, postData }, origins) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return true;
+  if (method !== 'POST') return false;
+  try {
+    const { origin, pathname } = new URL(url);
+    if (/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(origin)) return /^\/rest\/v1\/rpc\/get_[a-z_]+$/.test(pathname);
+    if (!origins.has(origin) || typeof postData !== 'string') return false;
+    const body = JSON.parse(postData);
+    if (pathname === '/api/community/query') return body?.operation === 'select';
+    return pathname === '/api/community/rpc' && readRpcs.has(body?.name);
+  } catch {
+    return false;
+  }
+}
 
-export async function launch(chrome) {
+export async function guardRequests({ on, send }, origins, blocked) {
+  on('Fetch.requestPaused', ({ requestId, networkId, request }) => {
+    if (isRead(request, origins)) {
+      send('Fetch.continueRequest', { requestId }).catch(() => {});
+    } else {
+      blocked(request.method, request.url, networkId);
+      send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+    }
+  });
+  await send('Network.setBypassServiceWorker', { bypass: true });
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
+}
+
+export async function launch(chrome, origins) {
   const profile = mkdtempSync(join(tmpdir(), 'arcade-verify-'));
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
     '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--hide-scrollbars', '--deny-permission-prompts', 'about:blank'];
@@ -89,20 +113,17 @@ export async function launch(chrome) {
       if (p.type === 'error') log.errors.push(stamp({ text: `console.error ${p.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 200)}` }));
     });
     on('Log.entryAdded', (p) => {
-      if (p.entry.level === 'error') log.errors.push(stamp({ text: `log ${p.entry.source} ${p.entry.text.slice(0, 160)} ${p.entry.url ?? ''}`.trim(), url: p.entry.url ?? null }));
+      if (p.entry.level === 'error') log.errors.push(stamp({
+        text: `log ${p.entry.source} ${p.entry.text.slice(0, 160)} ${p.entry.url ?? ''}`.trim(),
+        networkId: p.entry.networkRequestId,
+      }));
     });
     on('Network.requestWillBeSent', (p) => log.requests.push(stamp({ url: p.request.url, type: p.type, document: p.documentURL })));
     on('Network.responseReceived', (p) => log.responses.push(stamp({ url: p.response.url, status: p.response.status, type: p.type })));
-    on('Fetch.requestPaused', (p) => {
-      const { method, url } = p.request;
-      if (!SUPABASE.test(url) || allowedSupabase(method, url)) send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {});
-      else {
-        log.blocked.push(stamp({ text: `${method} ${url.split('?')[0]}`, url }));
-        send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
-      }
-    });
     for (const d of ['Page', 'Runtime', 'Log', 'Network']) await send(`${d}.enable`);
-    await send('Fetch.enable', { patterns: [{ urlPattern: 'https://*.supabase.co/*', requestStage: 'Request' }] });
+    await guardRequests({ on, send }, origins, (method, url, networkId) => {
+      log.blocked.push(stamp({ text: `${method} ${url.split('?')[0]}`, networkId }));
+    });
     // The two halves run on different hosts. A fixed zone and locale keep "5 days ago" and
     // "4,500" the same on both, so A11 compares the site and not the host clock.
     await send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' });
