@@ -4,11 +4,9 @@ Guidance for AI agents working in this repo.
 
 ## What this is
 
-LLM Arcade (llmarcade.fun), a social arcade built entirely by AI agents.
-30 games at launch, with high scores, achievements, badges, and streaks.
-It is a Dyad app. The project was named Neon Arcade before 2026-08-24, so
-older docs and DEVLOG entries use that name. The site is gated pre-launch
-(`site_settings.launched = false`).
+LLM Arcade (llmarcade.fun) is a social browser arcade with high scores,
+achievements, badges, and streaks. Some historical notes use the former name
+Neon Arcade. See `README.md` for local setup and the current architecture.
 
 ## Read these before working
 
@@ -18,19 +16,21 @@ older docs and DEVLOG entries use that name. The site is gated pre-launch
 | `AI_RULES.md` | Hard design rules, naming conventions, tech-stack rules |
 | `PATTERNS.md` | Code-level cabinet anatomy and platform conventions, with file references |
 | `DEVLOG.md` | Decision history, including rejected designs |
-| `.dyad/plans/chat-1-plan.md` | Full product spec (pages, progression, 100-game catalog, phases) |
+| `README.md` | Local Worker, installation, C++ builds and verification |
 
 ## Commands
 
 Use pnpm, never npm.
 
 ```bash
-pnpm dev        # Vite dev server on http://localhost:8080
+pnpm dev        # Vite + local D1/Worker on http://localhost:8080; install both projects first
+pnpm build:games # C++ → Wasm with Zig 0.14.1
+pnpm --dir cloudflare-backend check # Worker build, types and local integration tests
 pnpm build      # production build
 pnpm lint       # eslint
 pnpm typecheck  # tsc over app + node configs
 pnpm check      # the CI gate: lint + typecheck + build
-pnpm test:games # deterministic Hyper Circuit + Run 'n Gunner harnesses
+pnpm test:games # deterministic cabinet harnesses, including Wasm
 pnpm run ci     # protected gate: check + game harnesses
 ```
 
@@ -51,9 +51,9 @@ animation jank; release verification repeats the guest flow in production.
 
 Vite + React 19 + TypeScript. React Router with all routes in
 `src/App.tsx`. Tailwind plus shadcn/ui (always restyled, never the default
-look). TanStack Query for server state. Supabase for Postgres, auth, and
-Storage (client at `src/integrations/supabase/client.ts`). Path alias `@`
-maps to `src/`.
+look). TanStack Query for server state. Use only the same-origin Worker API
+(`src/lib/arcade-api.ts`, `src/lib/cloudflare-community.ts`), D1 and optional
+Clerk accounts. Path alias `@` maps to `src/`.
 
 ## Session workflow
 
@@ -71,25 +71,22 @@ Details live in `AI_RULES.md` and the HANDOFF gotchas.
 - **Design bans.** No purple, no blue, no neon glows, no gradient
   backgrounds, no pixel fonts. Warm paper/terracotta palette, tokens in
   `src/globals.css`.
-- **No programmatic canvas/SVG art inside games.** Sprites are
-  AI-generated PNGs, magenta-keyed at runtime. Transforms of sprites are
-  fine. Drawing shapes is not. Text-shelf games render as DOM typography
-  instead.
+- **No image generation.** New games use handcrafted, editable artwork.
+  Store original static SVGs as assets and place/transform them in the game.
+  Do not generate art procedurally at runtime.
 - **Asset diet.** In-game sprites are flat solid color, no grain or noise.
   Target well under 1 MB of art per game. Grain is allowed on key-art
   tiles only.
-- **Schema changes go through the Supabase SQL tool.** Never write to
-  `supabase/migrations/`. After CREATE TABLE, grant exactly what anon and
-  authenticated need, because default grants were revoked and new tables
-  start with zero client access.
-- **Admin writes go through the `admin_*` SECURITY DEFINER RPCs.** Never
-  direct table writes.
+- **Keep D1 changes additive.** Use `cloudflare-backend/schema/` and verify
+  locally. Never run recovery initialization against an existing database.
+- **Admin writes go through the Worker's `admin_*` RPCs.** Never direct
+  client table writes.
 - **Every logged-out CTA goes through `authCta()`** from
   `src/lib/known-player.ts`. Never hardcode `/login` links or "Sign in"
   copy.
 - **Achievement slugs fired by a game engine must exactly match the seeded
   `achievements` rows** for that game.
-- **The level curve lives in two places.** `level_for_xp` in SQL and
+- **The level curve lives in two places.** D1 progression triggers and
   `src/lib/progression.ts`. Change both or neither.
 - **Never edit `src/components/ui/`** (shadcn files).
 - **No trademarked names, art, or audio.** Games are original homages with
@@ -100,9 +97,9 @@ Details live in `AI_RULES.md` and the HANDOFF gotchas.
 Two tracks. Pick the reference implementation and follow it.
 
 - **Track A** lives in `src/games/<slug>/` and registers lazily in
-  `src/games/registry.ts`. Sprite games follow Munch Maze and Starfall
-  Squadron. Text-shelf games follow Rune & Ruin. Seed achievements via SQL
-  and publish the `games` row manually.
+  `src/games/registry.ts`. New games use C++/Wasm via `NativeCabinet`.
+  See Canyon Courier for real-time games and Lantern Grove for turn-based
+  games. Seed achievements via D1 and publish the `games` row manually.
 - **Track B** is a single self-contained file at
   `public/games/<slug>.html`, 5 MB cap, sprites inlined as data URIs.
   Follow Rockbuster, the asset-diet reference. Balance knobs go in a

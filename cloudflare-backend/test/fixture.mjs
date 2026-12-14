@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { generateKeyPair, exportSPKI, SignJWT } from "jose";
-import { Miniflare } from "miniflare";
+import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { baseSchemas, allSchemas, schemaStatements } from "../scripts/schema-statements.mjs";
 
 export const ORIGIN = "https://arcade.example.test";
@@ -11,7 +11,7 @@ export async function fixture(options = {}) {
   const { privateKey, publicKey } = await generateKeyPair("RS256");
   const users = new Map();
   const issuer = "https://clerk.example.test";
-  const runtime = new Miniflare({ modules: [{ type: "ESModule", path: "dist/worker.mjs" }],
+  const runtime = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: "ESModule", path: "dist/worker.mjs" }],
     compatibilityDate: "2026-07-30", compatibilityFlags: ["nodejs_compat"],
     inspectorPort: process.env.ARCADE_PROFILE === "1" ? 0 : undefined,
     d1Databases: { ARCADE_DB: "local-clerk-test" },
@@ -31,7 +31,7 @@ export async function fixture(options = {}) {
         return result instanceof Response ? result : Response.json(result ?? { errors: [{ message: "Not found" }] }, { status: result ? 200 : 404 });
       }
       throw new Error("Unexpected outbound request in isolated test: " + url.origin + url.pathname);
-    } });
+    } }));
   const db = await runtime.getD1Database("ARCADE_DB");
   const statements = await schemaStatements(options.schemas ?? (options.catalog ? allSchemas : baseSchemas));
   if (statements.length) await db.batch(statements.map(({ sql }) => db.prepare(sql)));

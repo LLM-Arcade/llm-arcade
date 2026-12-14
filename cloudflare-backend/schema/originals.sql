@@ -1,0 +1,29 @@
+-- Additive content for an existing arcade. Never replace a player upload or
+-- reset play counts, publication choices or earned awards on a second run.
+INSERT INTO games (id, slug, title, era, genre, description, controls, track, status, featured, score_cap, art_url, created_at, data_origin) VALUES
+  ('original:dead-end-depot', 'dead-end-depot', 'Dead End Depot', 'Original', '3D Zombie shooter', 'Defend three rail districts against endless zombie waves. Switch between Ray and Fan, build a set of perks and silence the Bellkeeper every third wave.', 'Hold and drag to fire, or use arrows and Space. A/D sidestep, Q switches modes, E pulses. Hit the Bellkeeper three times or pulse during its warning. Tap a perk or press 1–4.', 'A', 'published', 1, 99999999, '/assets/games/dead-end-depot.png', '2026-12-14T01:00:00Z', 'new'),
+  ('original:cinder-run', 'cinder-run', 'Cinder Run', 'Original', '3D Arcade racing', 'Cross three districts in a runaway cart. Jump for ten red seals, dodge freight cars and choose between a protected Local ride and a faster Express with double ticket points.', 'A/D or arrows change tracks. Space or up jumps striped hurdles. At each stop choose Local (1) or Express (2) for the next 400 m. Touch buttons work too.', 'A', 'published', 1, 20000, '/assets/games/cinder-run.png', '2026-12-14T01:00:00Z', 'new'),
+  ('original:canyon-courier', 'canyon-courier', 'Canyon Courier', 'Original', 'Flight', 'Fly the canyon mail route. Collect letters, dodge storm clouds and bank your cargo at the green post rings.', 'Tap a flight lane or use ↑ and ↓ to switch altitude. Carry more letters for bigger deliveries. Three storm strikes end the flight.', 'A', 'published', 1, 30000, '/assets/games/canyon-courier.png', '2026-12-14T00:00:00Z', 'new'),
+  ('original:lantern-grove', 'lantern-grove', 'Lantern Grove', 'Original', 'Puzzle', 'Turn the branches to carry light from the golden seed to every lantern in five moonlit groves.', 'Tap a tile to rotate it clockwise. Use the arrow keys to move and Space to turn. Light every tile before you run out of turns.', 'A', 'published', 1, 10000, '/assets/games/lantern-grove.png', '2026-12-14T00:00:00Z', 'new')
+ON CONFLICT(id) DO UPDATE SET description = excluded.description, controls = excluded.controls
+WHERE games.id IN ('original:dead-end-depot', 'original:cinder-run')
+  AND games.track = 'A' AND games.slug = excluded.slug;
+
+INSERT INTO achievements (id, game_id, slug, name, description, hint, xp, sort_order) VALUES
+  ('depot-first', 'original:dead-end-depot', 'night-shift', 'Night shift', 'Survive the first wave.', 'Clear the platform.', 25, 1),
+  ('depot-hundred', 'original:dead-end-depot', 'century', 'Century', 'Defeat 100 zombies in one run.', 'Save pulses for crowds.', 75, 2),
+  ('depot-five', 'original:dead-end-depot', 'last-train', 'Last train', 'Survive five waves.', 'Choose upgrades between waves.', 100, 3),
+  ('depot-boss', 'original:dead-end-depot', 'bell-breaker', 'Bell breaker', 'Defeat the Bellkeeper.', 'Watch for the bell in wave three.', 75, 4),
+  ('depot-chain', 'original:dead-end-depot', 'twenty-deep', 'Twenty deep', 'Chain twenty defeats without taking damage.', 'Use Fan and save a pulse for a big group.', 100, 5),
+  ('cinder-ticket', 'original:cinder-run', 'fare-paid', 'Fare paid', 'Collect ten tickets.', 'Follow the brass tickets.', 25, 1),
+  ('cinder-air', 'original:cinder-run', 'air-time', 'Air time', 'Clear five hurdles.', 'Jump the striped barriers.', 50, 2),
+  ('cinder-finish', 'original:cinder-run', 'terminus', 'Terminus', 'Finish the line.', 'Travel 1,200 metres.', 100, 3),
+  ('cinder-seals', 'original:cinder-run', 'stamp-book', 'Stamp book', 'Collect five airborne seals in one trip.', 'Jump through the red seal above a hurdle.', 50, 4),
+  ('cinder-express', 'original:cinder-run', 'no-brakes', 'No brakes', 'Finish with two Express legs.', 'Choose Express at both stops.', 125, 5),
+  ('courier-first', 'original:canyon-courier', 'first-post', 'First post', 'Deliver at least one letter.', 'Fly through a green post ring with mail.', 25, 1),
+  ('courier-full', 'original:canyon-courier', 'full-bag', 'Full bag', 'Deliver six letters at once.', 'Skip a ring and keep collecting.', 50, 2),
+  ('courier-clear', 'original:canyon-courier', 'sunset', 'Before sunset', 'Finish the route.', 'Survive all ten post rings.', 100, 3),
+  ('grove-first', 'original:lantern-grove', 'first-light', 'First light', 'Light the first grove.', 'Connect every tile to the seed.', 25, 1),
+  ('grove-clean', 'original:lantern-grove', 'light-touch', 'Light touch', 'Finish a grove in the minimum planned turns.', 'Plan the route before turning.', 50, 2),
+  ('grove-clear', 'original:lantern-grove', 'dawn', 'Dawn', 'Light all five groves.', 'Complete the last grove.', 100, 3)
+ON CONFLICT(id) DO NOTHING;

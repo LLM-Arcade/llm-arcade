@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+  <defs>
+    <g id="sprig">
+      <path d="M0 1q27-62 109-76Q45-53 0 1" fill="currentColor"/>
+      <path fill="currentColor" d="M18-24Q-1-67 28-113q23 39-10 89m21-21q5-63 54-74-10 47-54 74m32-18q37-55 92-26-46 31-92 26m-42 25q65-9 79 31-53 2-79-31M9-11q53-11 65 35-43-1-65-35"/>
+      <path fill="none" stroke="#242e20" stroke-width="2.5" d="m19-26 7-66m13 49 34-54M26-39l58 21M56-55l76-26M5-12l52 28"/>
+    </g>
+    <g id="bloom" fill="#df5932">
+      <path d="M0 0q-53-18-34-35 19-11 34 35-9-56 14-49 17 6-14 49 40-42 47-18Q51 2 0 0q49 9 35 28Q19 41 0 0q15 50-9 47-19-6 9-47-29 43-44 24Q-53 4 0 0"/>
+      <circle r="10" fill="#f1b13a"/><circle r="4" fill="#35261a"/>
+    </g>
+    <path id="star" d="M0-13 3-3 11 0 3 3 0 13-3 3-11 0-3-3Z" fill="#ffdd7a"/>
+    <g id="moth">
+      <path fill="#ffebac" d="M0 0q-43-58-45-20 1 19 23 23-14 20 5 19Q-5 19 0 0q1 23 16 23 17-3 6-18 25 2 27-24-6-28-49 19"/>
+      <path fill="#d57927" d="M0 1q-37-42-34-20 1 15 34 20 29-31 37-22Q40-4 0 1"/>
+      <path d="M0 15q-5-9 0-23l-7-11 9 9 10-8-9 12q3 15-3 21" fill="#492f18"/>
+    </g>
+    <g id="rim">
+      <path fill="#222c1e" d="M0 0h210q-57 90-67 174T88 315Q23 390 0 478Z"/>
+      <use href="#sprig" color="#455c34" transform="translate(45 421) rotate(-21) scale(1.4)"/>
+      <use href="#sprig" color="#73833a" transform="translate(-38 320) rotate(-16) scale(1.25)"/>
+      <use href="#sprig" color="#a79d42" transform="translate(1 178) rotate(27)"/>
+      <use href="#sprig" color="#707637" transform="translate(23 51) rotate(38) scale(1.2)"/>
+      <use href="#bloom" transform="translate(82 181) rotate(-10) scale(.7)"/>
+      <use href="#bloom" transform="translate(24 129) scale(.49)"/>
+    </g>
+  </defs>
+  <path fill="#182d23" d="M0 0h640v640H0z"/>
+  <circle cx="320" cy="313" r="214" fill="#2f4930"/>
+  <circle cx="320" cy="313" r="170" fill="#506335"/>
+  <circle cx="320" cy="313" r="147" fill="#a19a45"/>
+  <circle cx="320" cy="313" r="133" fill="#f6c05d"/>
+  <path fill="#3c522f" d="m105 481 57-134 23 42 45-93 36 83 28-33 52 11 48-54 25 21 32-69 63 183-119 83Z"/>
+  <use href="#rim"/>
+  <use href="#rim" transform="translate(640 0) scale(-1 1)"/>
+  <path d="M9 0q93 129 302 71T627 0M-41 408q132 36 242 214m500-248Q508 468 455 665" stroke="#382519" fill="none" stroke-width="38"/>
+  <path d="M10-9q93 129 302 70T627-8" stroke="#8c5730" fill="none" stroke-width="6"/>
+  <use href="#sprig" color="#74823d" transform="translate(109 56) rotate(74) scale(.8)"/>
+  <use href="#sprig" color="#a9a141" transform="translate(492 22) scale(-.65 .65) rotate(85)"/>
+  <g fill="#ffdf87">
+    <circle cx="132" cy="316" r="3"/><circle cx="179" cy="224" r="5"/><circle cx="469" cy="170" r="3"/>
+    <circle cx="501" cy="355" r="4"/><circle cx="213" cy="459" r="5"/><circle cx="420" cy="445" r="4"/>
+    <circle cx="574" cy="336" r="3"/><circle cx="256" cy="126" r="3"/>
+  </g>
+  <use href="#star" x="146" y="274"/><use href="#star" x="417" y="133"/>
+  <use href="#star" x="506" y="395"/><use href="#star" x="241" y="502"/>
+  <use href="#moth" transform="translate(150 372) rotate(-19) scale(.94)"/>
+  <use href="#moth" transform="translate(491 235) rotate(22) scale(.76)"/>
+  <!-- Copper lantern -->
+  <g stroke="#392519" stroke-width="9" stroke-linejoin="round">
+    <path fill="none" d="M320 43v95m-17 22a27 27 0 1 1 33 0"/>
+    <path fill="#ffefaa" d="M228 243h184l-25 173-67 36-65-36Z"/>
+    <path fill="#ffb631" d="m228 244 43 11 12 172-31-16zm181 0-39 12-14 175 32-21z"/>
+    <path fill="#a93b1c" d="m238 403 82 19 83-19 8 31-91 31-91-31z"/>
+    <path fill="#de5b24" d="M200 229q75-19 89-67h62q16 48 90 67l-23 25-98 14-98-14Z"/>
+    <path fill="#923319" d="M200 229q73 22 241 0l-23 25-98 14-98-14Z"/>
+    <path fill="#f3a12f" d="M282 140h76v33h-76z"/>
+    <path fill="none" d="m320 463 1 43"/>
+    <path fill="#e45525" d="m318 489 19 14 7 48-45 3 4-50z"/>
+  </g>
+  <path fill="#ffac35" d="m306 177-34 49 45 1 3-50zm12 323 3 47-10 1z"/>
+  <path fill="#ff9418" d="M317 286q65 100 2 119-56-15-2-119"/>
+  <path fill="#fffbd6" d="M321 336q36 60-2 69-26-17 2-69"/>
+  <use href="#sprig" color="#88903f" transform="translate(0 500) rotate(34) scale(1.4)"/>
+  <use href="#sprig" color="#88903f" transform="translate(640 500) scale(-1 1) rotate(34) scale(1.4)"/>
+  <use href="#sprig" color="#496237" transform="translate(167 636) rotate(-16) scale(1.5)"/>
+  <use href="#sprig" color="#496237" transform="translate(475 636) scale(-1 1) rotate(-16) scale(1.5)"/>
+  <use href="#bloom" transform="translate(144 490) rotate(-31) scale(1.1)"/>
+  <use href="#bloom" transform="translate(499 510) rotate(25) scale(1.3)"/>
+  <use href="#bloom" transform="translate(552 445) scale(.56)"/>
+</svg>

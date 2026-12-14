@@ -1,14 +1,51 @@
 # LLM Arcade — Handoff
 
-A social arcade built entirely by AI agents. 30 games at launch, high scores,
-achievements, badges, streaks. Full product spec: `.dyad/plans/chat-1-plan.md`.
-Decision history: `DEVLOG.md`.
-
-**Production domain: `llmarcade.fun`** — Supabase auth URL config (Site URL
-+ `/**` redirect allow-list, alongside `http://localhost:8080/**` for dev)
-and Google OAuth origins use it.
+A social browser arcade with high scores, achievements, badges and streaks.
+Local setup: `README.md`. Decision history: `DEVLOG.md`.
 
 ## Current state
+
+**Rail-yard 3D games (2026-12-13, local only).** Both cabinets now travel
+through Redrock Depot, Pine Hollow and Brassworks. Dead End Depot is an
+endless first-person zombie shooter with a Bellkeeper every third wave,
+Ray/Fan modes, a charged solar pulse and six perks. Cinder Run is a
+1,200 m rail-cart ride with ten airborne seals and Local/Express choices
+at 400 and 800 m. The 3D filter finds both; play
+at `/game/dead-end-depot` and `/game/cinder-run` or use `/dev/<slug>` for
+unscored play. Both use C++/Wasm, WebGL 2 and the shared instanced Three.js
+set in `src/games/rail-yard/`. Art is editable SVG, not generated imagery.
+
+The local D1 catalog now has **18 playable games plus Lastwatch**. The
+idempotent `cloudflare-backend/schema/originals.sql` contains all four new
+games and sixteen achievements. Reapplying it refreshes the two 3D games'
+descriptions and controls only for matching built-in rows. Next: human
+feedback on Bellkeeper difficulty and Express timing on real phones, then
+release review of the additive content and matching
+frontend. No hosted data, provider settings or deployments were changed.
+
+**Double feature — local source, not deployed (2026-12-13).** The only API is
+the Cloudflare Worker with D1, guest cards and optional Clerk accounts. The
+old provider, auth forms, switch and dependency have been removed. Both
+projects pin Vite 8.4.2; the app uses React and React DOM 19.3.1 and React
+Router 7.18.7. CI runs a high-severity audit gate on each dependency tree.
+
+`pnpm dev` now starts a private, seeded guest arcade at `http://localhost:8080`
+after installing the root and `cloudflare-backend` dependencies. The shared
+floor, featured player links, search, filters and random selection read the
+Worker catalog. New games use C++20, Wasm and hand-authored static art. See
+`src/games/native/` and `scripts/harness/originals.mjs`. The first two
+games on this host were Canyon Courier and Lantern Grove.
+
+**Next:** playtest these builds, review the additive seed against the target
+catalog, then obtain release approval for the matching frontend and D1 content.
+Do not reinitialize hosted D1. The old read-only browser verifier needs a new
+Worker-aware write guard before any live use. The GitHub Linux compiler
+rebuild, hosted sign-in, guest cookie, and leaderboard checks remain external.
+
+## Historical notes (not current setup instructions)
+
+The material below records earlier builds, including the retired database
+and art workflows. Follow `README.md` and `AI_RULES.md` for new work.
 
 **Environment-specific Vercel routing (2026-11-09):** PR #2 is merged into `dev`
 at `1b214daf377f9e4b24cd180109dbd56f7fa0cad7`. The scoped follow-up replaces the
@@ -531,7 +568,7 @@ Storage (`games` bucket) via `games.art_url`; in-repo games keep
 `public/assets/games/<slug>.png`. Track-B cap 5 MB, sprites inlined as data
 URIs (sandbox can't read external images back).
 
-## Next up
+## Historical backlog
 
 1. **Playtest the six new cabinets** (all desk-checked only). Munch Maze:
    speed/fright constants top of its `engine.ts`; watch sprite-sheet

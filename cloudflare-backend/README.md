@@ -21,9 +21,9 @@ admin. Real players, provider passwords and actual admin accounts were not
 created. No Google OAuth flow or credentials remain in this implementation.
 
 Public responses show usernames, never private email, provider subjects or
-private player names. Ordinary local builds retain the legacy default unless
-`VITE_ARCADE_BACKEND=cloudflare` is set. The environment-specific Vercel config
-forces Cloudflare for managed builds, selects separate production/preview
+private player names. Every build uses the same-origin Worker API. Root
+`pnpm dev` runs an isolated guest-only local Worker; see `../README.md`.
+The environment-specific Vercel config selects separate production/preview
 Workers and checks the effective `VITE_CLERK_PUBLISHABLE_KEY` before compilation.
 Clerk also needs the approved Worker-only keys. See the release checks in
 [SETUP_AND_ACCEPTANCE.md](SETUP_AND_ACCEPTANCE.md).
@@ -61,7 +61,7 @@ placeholders are removed; acceptance is still pending.
 
 ## Local verification
 
-Node 24, pnpm 11.25, separate root/backend dependency installations:
+Node 24, pnpm 12, separate root/backend dependency installations:
 
 ```sh
 pnpm run ci

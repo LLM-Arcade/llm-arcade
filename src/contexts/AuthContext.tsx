@@ -8,11 +8,8 @@ import {
   useLayoutEffect,
   type ReactNode,
 } from "react";
-import type { Session, User } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
 import { markKnownPlayer } from "@/lib/known-player";
-import { isCloudflareBackend } from "@/lib/backend-config";
 import { arcadeData, arcadeRequest, type CloudflarePlayer } from "@/lib/arcade-api";
 import { showError } from "@/utils/toast";
 import { ClerkProvider, useAuth as useClerkAuth } from "@clerk/react";
@@ -40,8 +37,7 @@ export interface Profile {
 }
 
 interface AuthContextValue {
-  session: { user: Pick<User, "id" | "email"> } | null;
-  user: Pick<User, "id" | "email"> | null;
+  user: { id: string; email?: string } | null;
   profile: Profile | null;
   /** true while the initial session or the signed-in user's profile loads */
   loading: boolean;
@@ -52,60 +48,6 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
-  const [session, setSession] = useState<Session | null>(null);
-  const [sessionLoading, setSessionLoading] = useState(true);
-  const queryClient = useQueryClient();
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      if (data.session) markKnownPlayer();
-      setSessionLoading(false);
-    });
-
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      if (newSession) markKnownPlayer();
-      setSessionLoading(false);
-      if (!newSession) {
-        queryClient.removeQueries({ queryKey: ["profile"] });
-      }
-    });
-
-    return () => data.subscription.unsubscribe();
-  }, [queryClient]);
-
-  const userId = session?.user.id;
-
-  const { data: profile, isLoading: profileLoading } = useQuery({
-    queryKey: ["profile", userId],
-    enabled: !!userId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId!)
-        .single();
-      if (error) throw error;
-      return data as Profile;
-    },
-    staleTime: 60_000,
-  });
-
-  const value: AuthContextValue = {
-    session,
-    user: session?.user ?? null,
-    profile: profile ?? null,
-    loading: sessionLoading || (!!userId && profileLoading),
-    signOut: async () => {
-      await supabase.auth.signOut();
-    },
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
 
 const CloudflareAuthProvider = ({ children, getAccountToken, accountSignedIn = false, accountSignOut, identityKey = "guest" }: {
   children: ReactNode; getAccountToken?: () => Promise<string | null>;
@@ -166,7 +108,7 @@ const CloudflareAuthProvider = ({ children, getAccountToken, accountSignedIn = f
       return profileFromPlayer(row);
     }, staleTime: 60_000,
   });
-  return <AuthContext.Provider value={{ user, session: user ? { user } : null, profile: profile ?? null, loading: loading || (!!player && profileLoading), error, refresh, isGuest: player?.isGuest,
+  return <AuthContext.Provider value={{ user, profile: profile ?? null, loading: loading || (!!player && profileLoading), error, refresh, isGuest: player?.isGuest,
     signOut: async () => {
       try {
         await arcadeRequest("/auth/sign-out", { method: "POST", body: "{}" });
@@ -216,7 +158,6 @@ const ClerkLinkedAuthProvider = ({ children }: { children: ReactNode }) => {
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  if (!isCloudflareBackend) return <SupabaseAuthProvider>{children}</SupabaseAuthProvider>;
   const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
   return key ? <ClerkProvider publishableKey={key} signInUrl="/login" signUpUrl="/signup" afterSignOutUrl="/games">
     <ClerkLinkedAuthProvider>{children}</ClerkLinkedAuthProvider>

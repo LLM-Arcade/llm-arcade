@@ -90,7 +90,7 @@ test("production requires a live key and rejects malformed or disguised developm
   }
   const valid = checkedBuildSettings({ VERCEL_ENV: "production" }, { VITE_CLERK_PUBLISHABLE_KEY: productionKey });
   assert.equal(valid.publishableKey, productionKey);
-  assert.equal(valid.forceCloudflare, true);
+  assert.equal(valid.target, "production");
 });
 
 test("preview accepts a development key or guest-only build and rejects every live key", () => {
@@ -101,8 +101,8 @@ test("preview accepts a development key or guest-only build and rejects every li
       assert.throws(() => checkedBuildSettings(env, { VITE_CLERK_PUBLISHABLE_KEY: value }), /Non-production builds/);
     }
   }
-  assert.equal(checkedBuildSettings({}, {}).forceCloudflare, false, "ordinary local build retains its opt-in flag");
-  assert.equal(checkedBuildSettings({ VERCEL_ENV: "preview" }, {}, "preview").forceCloudflare, true);
+  assert.equal(checkedBuildSettings({}, {}).target, "preview");
+  assert.equal(checkedBuildSettings({ VERCEL_ENV: "preview" }, {}, "preview").target, "preview");
 });
 
 test("real Vite config rejects a live dotenv fallback and respects environment precedence", () => {
@@ -134,16 +134,15 @@ test("real Vite config rejects a live dotenv fallback and respects environment p
   assert.match(missing.stderr, /requires a valid live Clerk/);
 });
 
-test("actual production and preview app builds force Cloudflare and embed only their checked fixture key", { timeout: 120000 }, () => {
-  for (const [target, publishableKey] of [["production", productionKey], ["preview", previewKey]]) {
+test("all app builds use the same-origin Worker and only their checked fixture key", { timeout: 120000 }, () => {
+  for (const [target, publishableKey] of [["production", productionKey], ["preview", previewKey], ["local", previewKey]]) {
     const outDir = path.join(temporary, `dist-${target}`);
     // Use the real project config and app, with isolated output so CI's normal
     // dist stays intact for the existing browser/parity verification tools.
     const code = `import {build} from 'vite'; await build({build:{outDir:${JSON.stringify(outDir)},emptyOutDir:true,copyPublicDir:false}});`;
     const result = node(["--input-type=module", "-e", code], {
-      VERCEL_ENV: target, VERCEL_TARGET_ENV: target,
-      VITE_ARCADE_BACKEND: "supabase", VITE_CLERK_PUBLISHABLE_KEY: publishableKey,
-      ARCADE_VERCEL_BUILD_TARGET: target,
+      ...(target === "local" ? {} : { VERCEL_ENV: target, VERCEL_TARGET_ENV: target, ARCADE_VERCEL_BUILD_TARGET: target }),
+      VITE_CLERK_PUBLISHABLE_KEY: publishableKey,
     });
     assert.equal(result.status, 0, `${target} build failed: ${result.stderr}`);
     const assets = path.join(outDir, "assets");
@@ -151,7 +150,7 @@ test("actual production and preview app builds force Cloudflare and embed only t
       .map(name => readFileSync(path.join(assets, name), "utf8")).join("\n");
     assert.ok(javascript.includes(publishableKey), `${target}: checked key absent`);
     assert.ok(javascript.includes("/api"), `${target}: same-origin API absent`);
-    assert.ok(!javascript.includes("afcqhievsmnepxopetkt.supabase.co"), `${target}: legacy backend survived the build`);
+    assert.doesNotMatch(javascript, /supabase\.co|supabase-js/i, `${target}: legacy backend survived the build`);
     if (target === "preview") assert.doesNotMatch(javascript, /pk_live_[A-Za-z0-9+/_-]{12,}/);
   }
 });

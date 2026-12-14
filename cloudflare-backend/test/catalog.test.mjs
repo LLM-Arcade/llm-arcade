@@ -3,6 +3,32 @@ import { test } from "node:test";
 import { readFile, access } from "node:fs/promises";
 import { build } from "esbuild";
 import { fixture, ORIGIN } from "./fixture.mjs";
+import { schemaStatements } from "../scripts/schema-statements.mjs";
+
+test("originals add playable cabinets and valid achievement slugs without replacing the catalog", async () => {
+  const app = await fixture({ catalog: true, accounts: false });
+  try {
+    const statements = await schemaStatements(["originals.sql"]);
+    const seed = () => app.db.batch(statements.map(({ sql }) => app.db.prepare(sql)));
+    await seed();
+    await app.post("/api/games/original%3Acanyon-courier/play", {});
+    await seed();
+    for (const [slug, medals] of [
+      ["canyon-courier", ["first-post", "full-bag", "sunset"]],
+      ["lantern-grove", ["first-light", "light-touch", "dawn"]],
+      ["dead-end-depot", ["night-shift", "century", "last-train", "bell-breaker", "twenty-deep"]],
+      ["cinder-run", ["fare-paid", "air-time", "terminus", "stamp-book", "no-brakes"]],
+    ]) {
+      const { data: game } = await (await app.request(`/api/games/${slug}`)).json();
+      assert.equal(game.status, "published");
+      assert.equal(game.play_count, slug === "canyon-courier" ? 1 : 0);
+      await access("../public" + game.art_url);
+      const response = await app.post("/api/community/rpc", { name: "get_game_achievements", args: { p_game_id: game.id } });
+      assert.deepEqual((await response.json()).data.map(row => row.slug), medals);
+    }
+    assert.equal((await app.db.prepare("SELECT count(*) AS n FROM games").first()).n, 19);
+  } finally { await app.runtime.dispose(); }
+});
 
 test("reconstructed catalog uses shipped assets and the frontend API client saves/readbacks real D1 scores", async () => {
   const app = await fixture();

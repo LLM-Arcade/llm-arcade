@@ -1,4 +1,4 @@
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { authCta } from "@/lib/known-player";
 import { Button } from "@/components/ui/button";
@@ -10,51 +10,59 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, Settings, ShieldCheck, UploadCloud, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, Search, Settings, ShieldCheck, UploadCloud, UserRound } from "lucide-react";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
+  `border-b-[3px] pb-0.5 flex items-center text-sm font-semibold transition-colors ${
     isActive
-      ? "bg-secondary text-foreground"
-      : "text-muted-foreground hover:text-foreground"
+      ? "border-terra text-terra"
+      : "border-transparent text-muted-foreground hover:text-foreground"
   }`;
 
 const SiteHeader = () => {
   const { user, profile, signOut, isGuest } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const cta = authCta(location.pathname + location.search);
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5">
-          <img
-            src="/assets/brand/logo-mark.png"
-            alt="LLM Arcade logo"
-            className="h-9 w-9 rounded-full shadow-sm ring-1 ring-foreground/10"
-          />
-          <p className="font-display text-xl font-extrabold tracking-tight">
-            llmarcade<span className="text-terra">.fun</span>
-          </p>
+    <header className="sticky top-0 z-20 border-b border-foreground/10 bg-background">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:h-[76px] sm:gap-6 sm:px-6 lg:gap-12 lg:px-10">
+        <Link to="/" className="flex shrink-0 items-center gap-2">
+          <img src="/assets/brand/stick.svg" alt="" className="w-10 -rotate-6 sm:w-12" />
+          <span className="font-display text-[23px] font-extrabold tracking-[-.06em] sm:text-[28px]">
+            LLM<span className="text-terra"> Arcade</span>
+          </span>
         </Link>
-
-        <nav className="flex items-center gap-1">
-          <NavLink to="/games" className={navLinkClass}>
-            Games
-          </NavLink>
-          <NavLink to="/faq" className={navLinkClass}>
-            FAQ
-          </NavLink>
-
+        <nav className="hidden h-full shrink-0 gap-5 whitespace-nowrap pt-1 md:flex lg:gap-7" aria-label="Main">
+          <NavLink to="/" className={navLinkClass}>Discover</NavLink>
+          <NavLink to="/games" className={navLinkClass}>All games</NavLink>
+          <NavLink to="/guides" className={navLinkClass}>Guides</NavLink>
+          <NavLink to="/faq" className={state => `max-lg:hidden ${navLinkClass(state)}`}>FAQ</NavLink>
+        </nav>
+        <div className="ml-auto flex min-w-0 items-center gap-3 sm:gap-5">
+          <form role="search" className="hidden min-w-0 items-center gap-2.5 rounded-full bg-card px-4 ring-1 ring-foreground/15 focus-within:ring-2 focus-within:ring-terra sm:flex"
+            onSubmit={event => {
+              event.preventDefault();
+              const term = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+              navigate(term ? `/games?q=${encodeURIComponent(term)}` : "/games");
+            }}>
+            <Search size={17} className="shrink-0 text-muted-foreground" />
+            <input key={location.search} defaultValue={new URLSearchParams(location.search).get("q") ?? ""} name="q" type="search" aria-label="Search games"
+              placeholder="Search games" className="h-10 w-44 min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+          </form>
+          <Link to="/games" className="grid size-9 place-items-center sm:hidden" aria-label="Find games"><Search size={20} /></Link>
           {user && profile ? (
             <DropdownMenu>
-              <DropdownMenuTrigger className="ml-1.5 rounded-full ring-1 ring-foreground/10 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <DropdownMenuTrigger aria-label="Player menu" className="flex items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <Avatar className="h-9 w-9">
                   <AvatarImage src={profile.avatar_url ?? undefined} alt="" />
-                  <AvatarFallback className="bg-terra font-display font-bold text-primary-foreground">
-                    {profile.username[0]?.toUpperCase()}
+                  <AvatarFallback className="bg-[#e9daba] font-display font-bold text-foreground">
+                    {isGuest ? <UserRound size={18} /> : profile.username[0]?.toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
+                <span className="hidden max-w-28 truncate text-sm font-semibold lg:block">{isGuest ? "Guest" : profile.username}</span>
+                <ChevronDown size={15} />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
@@ -70,7 +78,7 @@ const SiteHeader = () => {
                 </div>
                 <DropdownMenuSeparator className="bg-border" />
                 {isGuest && <DropdownMenuItem asChild className="cursor-pointer rounded-xl py-2.5 font-medium">
-                  <Link to="/login">Optional account sign-in</Link>
+                  <Link to={cta.to}>Keep my player card</Link>
                 </DropdownMenuItem>}
                 <DropdownMenuItem asChild className="cursor-pointer rounded-xl py-2.5 font-medium">
                   <Link to={`/creator/${profile.username}`}>
@@ -115,7 +123,7 @@ const SiteHeader = () => {
               <Link to={cta.to}>{cta.verb}</Link>
             </Button>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );

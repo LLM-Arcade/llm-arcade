@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" viewBox="0 0 320 192">
+  <defs>
+    <pattern id="brick" width="55" height="26" patternUnits="userSpaceOnUse">
+      <path fill="#432823" d="M0 0h55v26H0z"/>
+      <path fill="#643026" d="M1 1h52v10H1zM0 14h26v10H0zm29 0h26v10H29z"/>
+      <path fill="#843a27" d="M2 1h50v2H2zm27 13h21v2H29z"/>
+    </pattern>
+    <g id="kiln">
+      <path fill="#2b201d" d="M0 112V32C0-8 73-9 73 32v80z"/>
+      <path fill="#ab3320" d="M9 107V38C9 4 64 4 64 38v69z"/>
+      <path fill="#ff7924" d="M12 102V72l14-19-2 27 17-38 9 25 11-13v48z"/>
+      <path fill="#ffd159" d="M15 106v-7l11-21 4 13 8-21 7 23 12-14v27Z"/>
+      <path stroke="#381d16" stroke-width="4" d="M21 12v95m15-97v97m16-91v91M6 44h60M6 81h60"/>
+    </g>
+  </defs>
+  <path fill="url(#brick)" d="M0 0h320v192H0z"/>
+  <path fill="#241d1a" d="M0 0h320v25H0zm0 43h320v12H0zm0 118h320v31H0zM6 25h10v136H6zm292 0h10v136h-10z"/>
+  <use href="#kiln" x="28" y="61"/><use href="#kiln" x="123" y="61"/><use href="#kiln" x="218" y="61"/>
+  <path fill="#db6029" d="M0 19h320v5H0zm0 152h320v4H0z"/>
+  <path fill="#261816" stroke="#b35c2d" stroke-width="3" d="M119 12h83v53h-83z"/>
+  <path fill="#ffb646" d="M130 38h17l-17 12zm60 0h-17l17 12zm-19-13-19 12h7l-6 16 20-19h-7z"/>
+</svg>

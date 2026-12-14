@@ -1,14 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
-import Landing from "@/pages/Landing";
-import { isCloudflareBackend } from "@/lib/backend-config";
+import Home from "@/pages/Home";
 
-/**
- * Pre-launch gate: guests see the Coming Soon landing until
- * site_settings.launched is flipped. Any signed-in player gets the real
- * Arcade Home with a preview banner — the floor is already open to them.
- */
-const LaunchGate = ({ children }: { children: React.ReactNode }) => {
+/** The waitlist and the open arcade share one game floor. */
+const LaunchGate = () => {
   const { profile, loading: authLoading } = useAuth();
   const { data, isLoading } = useSiteSettings();
 
@@ -22,20 +17,20 @@ const LaunchGate = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  if (data?.launched) return <>{children}</>;
+  if (data?.launched) return <Home />;
 
   if (profile) {
     return (
       <>
         <div className="bg-mustard py-1.5 text-center font-mono text-[10px] font-medium tracking-widest text-foreground">
-          {isCloudflareBackend ? "RECOVERY PREVIEW · NEW SCORES SAVE TO YOUR PLAYER CARD" : "PRE-LAUNCH PREVIEW · SCORES & STREAKS ALREADY COUNT"}
+          PRE-LAUNCH PREVIEW · SCORES SAVE TO YOUR PLAYER CARD
         </div>
-        {children}
+        <Home />
       </>
     );
   }
 
-  return <Landing />;
+  return <Home prelaunch />;
 };
 
 export default LaunchGate;

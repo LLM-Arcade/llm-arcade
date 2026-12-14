@@ -1296,3 +1296,72 @@ until the user signs in on llmarcade.fun in the driven browser.
   production-only resource identity and public gameplay/score readback remain
   the coordinator's release acceptance gates. A preview artifact must not be
   promoted as the production build.
+
+## Cloudflare-only arcade and C++ double feature (2026-12-13)
+
+- Replaced separate landing/home walls with a shared searchable floor, hand-drawn
+  flight poster, game and era filters, and direct play. Preserved the launch
+  setting, administrative spotlight, existing cabinets, and social features.
+- Removed the old database client, auth UI, dependencies and build selector.
+  Root `pnpm dev` serves Vite and a local guest-only Worker against disposable
+  D1. An exact localhost origin translation is confined to the dev proxy;
+  the Worker still requires HTTPS and checks the origin.
+- Per Jeff, new games use C++/Wasm and handcrafted artwork, not image
+  generation. Canyon Courier is a three-lane delivery flight with a risk/reward
+  mail bag. Lantern Grove scrambles a connected tree into a five-board rotation
+  puzzle. The host shares controls, sound, achievements and score dispatch.
+  Their art totals 98.6 and 140.4 KiB respectively, including cover exports.
+- Updated React/DOM, Vite, Router, the Worker tooling and transitive security
+  floors. Removed unused dependencies and the Dyad component tagger after a
+  browser run caught it corrupting generic JSX. Kept the existing audited
+  Clerk backend pin: a newer SDK rejected the positive session parity fixture.
+  Do not weaken that test to make an upgrade pass.
+- Both frozen installs and `pnpm audit` checks passed with no known advisories.
+  Root `pnpm run ci` passed (three Fast Refresh warnings); backend `pnpm check`
+  passed all 27 tests. Repeated C++ builds matched byte-for-byte on Windows.
+  Deterministic bots exercised 50 routes with wins and losses and solved 500
+  boards. Local Chrome played both `/dev` routes at desktop and phone sizes,
+  and `/game` guest runs saved 8,100 and 3,500 points respectively. No hosted
+  deployment, database write, live Clerk check, or merge.
+
+## Rail-yard 3D cabinets (2026-12-13)
+
+- Added Dead End Depot and Cinder Run as two playable Track A cabinets,
+  a 3D floor filter, six D1 achievements and score recaps. No schema change:
+  the existing additive `originals.sql` seed includes the new content.
+- C++/Wasm owns the rules. Dead End Depot has no final wave. A bounded
+  actor pool admits the remaining queue as slots clear, so the waves grow
+  without unbounded memory use. Walkers, runners and conductors approach in
+  depth. The first shot starts play; upgrade choice stops simulation. Cinder
+  Run has 60 rows, three tracks, jump cues and a guaranteed ticket route.
+- Shared an instanced WebGL 2 rail yard and hand-drawn SVG textures. The
+  art budget includes shared scenery for each game: 93.8 KiB for the shooter,
+  80.5 KiB for the cart. All four Wasm outputs rebuilt byte-for-byte.
+- The simulation tests cleared 15 waves (630 zombies) at two aspect ratios
+  and reached wave 16, plus 50 perfect 1,200 m cart rides and failure cases.
+  Chrome exercised `/dev` keyboard and touch controls at desktop and phone
+  widths, pulse, upgrades, pause, sound and replay. Local `/game` guest
+  runs saved 2,145 and 230 points respectively. Backend checks passed 27/27;
+  both dependency audits returned no known vulnerabilities. No live changes.
+
+## Three districts and the Bellkeeper (2026-12-13)
+
+- Dead End Depot adds a Bellkeeper every third wave, an interruptible
+  countdown, Ray/Fan switching, three rotating perk upgrades and two
+  achievements. The boss replaces a spawn, preserving wave size. Its bell
+  resolves independently of the cooldown between ordinary contact hits.
+- Cinder Run stops at 400 and 800 m. Choose a one-hit shield or an 18% faster
+  Express leg with double ticket points. Ten red seals, clean-leg bonuses
+  and two new achievements reward precise runs. A shield hit cannot skip a
+  station or the finish. The all-Express maximum stays below the 20,000 cap.
+- Both use the same illustrated district previews, choice panel and 3D scenery.
+  Added Pine Hollow and Brassworks; moved achievement notices away from play
+  controls. Artwork including shared assets: 102.0 KiB depot, 87.7 KiB cart.
+- Repeated C++ builds matched byte-for-byte. The six original-game harnesses
+  cover two boss interruption methods, a missed bell, special perks, 15 waves,
+  both routes across 50 seeds, shield boundaries and replay. Local Chrome
+  automated play used live Wasm positions to drive inputs through six waves
+  and both cart stops on desktop and phone-sized layouts. An all-Express
+  guest run saved 18,680 in local D1. Separate touch-drag, pause, mute and
+  replay checks passed. Worker checks passed 27/27; both audits returned no
+  known advisories. No hosted changes.

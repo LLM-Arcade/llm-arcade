@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
-import { isCloudflareBackend } from "@/lib/backend-config";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import { useAuth } from "@/contexts/AuthContext";
 import { authCta } from "@/lib/known-player";
 import SiteHeader from "@/components/layout/SiteHeader";
@@ -62,7 +61,7 @@ const Settings = () => {
     let stale = false;
     const timer = setTimeout(async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await cloudflareCommunity
           .from("profiles")
           .select("id")
           .eq("username", candidate)
@@ -70,7 +69,7 @@ const Settings = () => {
         if (stale) return;
         if (error) setUsernameState("error");
         else if (data === null) setUsernameState("available");
-        else setUsernameState(typeof data?.id === "string" ? "taken" : "error");
+        else setUsernameState(typeof data === "object" && "id" in data && typeof data.id === "string" ? "taken" : "error");
       } catch {
         if (!stale) setUsernameState("error");
       }
@@ -83,7 +82,7 @@ const Settings = () => {
 
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
+      const { error } = await cloudflareCommunity
         .from("profiles")
         .update({
           username: username.trim().toLowerCase(),
@@ -97,9 +96,9 @@ const Settings = () => {
       queryClient.invalidateQueries({ queryKey: ["profile", user!.id] });
       showSuccess("Profile saved.");
     },
-    onError: (error: { code?: string }) => {
+    onError: (error: { status?: number }) => {
       showError(
-        error.code === "23505"
+        error.status === 409
           ? "That username was just taken — try another."
           : "Couldn't save your profile. Try again.",
       );
@@ -205,19 +204,19 @@ const Settings = () => {
 
             <div>
               <label htmlFor="displayName" className="text-sm font-semibold">
-                {isCloudflareBackend ? "Private player name" : "Display name"}
+                Private player name
               </label>
               <Input
                 id="displayName"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 maxLength={40}
-                placeholder={isCloudflareBackend ? "Private player name" : "How your name appears on boards"}
+                placeholder="Private player name"
                 className="mt-1.5 h-11 rounded-full border-border bg-background px-5"
               />
             </div>
 
-            {isCloudflareBackend && <p className="text-sm text-muted-foreground">Only your username appears publicly. Your bio is public if you add one; avoid personal details.</p>}
+            <p className="text-sm text-muted-foreground">Only your username appears publicly. Your bio is public if you add one; avoid personal details.</p>
             <div>
               <label htmlFor="bio" className="text-sm font-semibold">
                 Bio

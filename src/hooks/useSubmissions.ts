@@ -3,7 +3,7 @@
 // pending game_submissions row for the admin review queue).
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Era } from "@/data/launch-lineup";
 
@@ -49,7 +49,7 @@ export interface GameSubmission extends SubmissionMeta {
 }
 
 export const storagePublicUrl = (path: string) =>
-  supabase.storage.from("games").getPublicUrl(path).data.publicUrl;
+  cloudflareCommunity.storage.from("games").getPublicUrl(path).data.publicUrl;
 
 export const useMySubmissions = () => {
   const { user } = useAuth();
@@ -57,7 +57,7 @@ export const useMySubmissions = () => {
     queryKey: ["my-submissions", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("game_submissions")
         .select("*")
         .eq("user_id", user!.id)
@@ -90,7 +90,7 @@ export const useSubmitGame = () => {
       const base = `${uid}/${payload.meta.slug}-v${payload.version}-${stamp}`;
 
       const htmlPath = `${base}.html`;
-      const { error: htmlError } = await supabase.storage
+      const { error: htmlError } = await cloudflareCommunity.storage
         .from("games")
         .upload(htmlPath, payload.htmlFile, { contentType: "text/html" });
       if (htmlError) throw htmlError;
@@ -99,13 +99,13 @@ export const useSubmitGame = () => {
       if (payload.artFile) {
         const ext = payload.artFile.name.split(".").pop()?.toLowerCase() ?? "png";
         artPath = `${base}-art.${ext}`;
-        const { error: artError } = await supabase.storage
+        const { error: artError } = await cloudflareCommunity.storage
           .from("games")
           .upload(artPath, payload.artFile, { contentType: payload.artFile.type });
         if (artError) throw artError;
       }
 
-      const { error } = await supabase.from("game_submissions").insert({
+      const { error } = await cloudflareCommunity.from("game_submissions").insert({
         user_id: uid,
         game_id: payload.gameId,
         ...payload.meta,

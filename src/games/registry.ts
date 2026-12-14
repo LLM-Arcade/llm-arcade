@@ -9,18 +9,18 @@ export interface ArcadeGameProps {
 }
 
 // Track-A games register here keyed by slug.
-// Phase 6 build order: Munch Maze → Rune & Ruin → Hyper Circuit → …
 export const gameRegistry: Record<
   string,
   LazyExoticComponent<ComponentType<ArcadeGameProps>>
 > = {
+  "dead-end-depot": lazy(() => import("./dead-end-depot/DeadEndDepot")),
+  "cinder-run": lazy(() => import("./cinder-run/CinderRun")),
+  "canyon-courier": lazy(() => import("./canyon-courier/CanyonCourier")),
+  "lantern-grove": lazy(() => import("./lantern-grove/LanternGrove")),
   "munch-maze": lazy(() => import("./munch-maze/MunchMaze")),
   "rune-ruin": lazy(() => import("./rune-ruin/RuneRuin")),
   "starfall-squadron": lazy(() => import("./starfall-squadron/StarfallSquadron")),
-  // Stand-in art throughout; the DB row stays coming_soon until art
-  // regeneration.
   "hyper-circuit": lazy(() => import("./hyper-circuit/HyperCircuit")),
-  // Stand-in art as well; coming_soon until its sheets are generated.
   "run-n-gunner": lazy(() => import("./run-n-gunner/RunNGunner")),
   "the-undervault": lazy(() => import("./the-undervault/TheUndervault")),
   "kickflip-city": lazy(() => import("./kickflip-city/KickflipCity")),

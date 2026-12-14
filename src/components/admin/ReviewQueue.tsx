@@ -1,4 +1,3 @@
-import { isCloudflareBackend } from "@/lib/backend-config";
 import ArcadeImage from "@/components/arcade/ArcadeImage";
 // Admin review queue: pending submissions with sandbox preview, manifest
 // diff against the currently approved achievement set, and
@@ -6,7 +5,7 @@ import ArcadeImage from "@/components/arcade/ArcadeImage";
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import {
   usePendingSubmissions,
   useReviewSubmission,
@@ -53,7 +52,7 @@ const ManifestDiff = ({ sub }: { sub: AdminSubmission }) => {
     queryKey: ["game-achievements-raw", sub.game_id],
     enabled: !!sub.game_id,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("achievements")
         .select("slug, name, hint, xp")
         .eq("game_id", sub.game_id!);
@@ -106,7 +105,7 @@ const ManifestDiff = ({ sub }: { sub: AdminSubmission }) => {
             </span>
             <span className="font-medium line-through opacity-60">{a.name}</span>
             <span className="font-mono text-[10px] text-destructive/80">
-              {isCloudflareBackend ? "removed from active manifest — award history retained" : "removed — existing unlocks will be deleted"}
+              removed from active manifest — award history retained
             </span>
           </div>
         ))}

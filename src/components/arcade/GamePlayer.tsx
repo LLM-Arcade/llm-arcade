@@ -1,8 +1,7 @@
 import ArcadeImage from "@/components/arcade/ArcadeImage";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useArcadeBridge, sanitizeScore, type ArcadeScorePayload } from "@/lib/arcade-sdk";
 import { authCta } from "@/lib/known-player";
@@ -14,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { showError, showSuccess } from "@/utils/toast";
 import { Check, Loader2, Maximize, Minimize, Play, RotateCcw, ShieldCheck } from "lucide-react";
-import { isCloudflareBackend } from "@/lib/backend-config";
 import { arcadeData, arcadePost, savePlayerScore, ArcadeApiError } from "@/lib/arcade-api";
 import { captureAchievementIntent, captureScoreIntent, type ScoreIntent } from "@/lib/player-intent";
 
@@ -25,7 +23,7 @@ const HELD_SCORE_TTL_MS = 30 * 60_000;
 
 const heldKey = (slug: string) => `held-score:${slug}`;
 
-const GamePlayer = ({ game }: { game: Game }) => {
+const GamePlayer = ({ game, autoPlay = false }: { game: Game; autoPlay?: boolean }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -42,25 +40,15 @@ const GamePlayer = ({ game }: { game: Game }) => {
   const scoredRunRef = useRef(false);
   const runIdRef = useRef<string>(crypto.randomUUID());
 
-  const TrackAGame = gameRegistry[game.slug];
+  const TrackAGame = game.track === "A" ? gameRegistry[game.slug] : undefined;
 
   // Personal best (before this run — snapshotted into runPb at game over)
   const { data: personalBest } = useQuery({
     queryKey: ["personal-best", game.id, user?.id],
     enabled: !!user,
-    queryFn: async () => {
-      if (isCloudflareBackend) return (await arcadeData<{ score: number | null }>(`/games/${encodeURIComponent(game.id)}/personal-best`)).score;
-      const { data, error } = await supabase
-        .from("scores")
-        .select("score")
-        .eq("game_id", game.id)
-        .eq("user_id", user!.id)
-        .order("score", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      return data ? (data.score as number) : null;
-    },
+    queryFn: async ({ signal }) => (await arcadeData<{ score: number | null }>(
+      `/games/${encodeURIComponent(game.id)}/personal-best`, { signal },
+    )).score,
   });
 
   const { data: weeklyBoard } = useLeaderboard(game.id, "weekly");
@@ -76,19 +64,9 @@ const GamePlayer = ({ game }: { game: Game }) => {
   };
 
   const submit = useMutation({
-    mutationFn: async (intent: ScoreIntent) => {
-      if (isCloudflareBackend) {
-        await savePlayerScore(intent.playerId, { game_id: intent.gameId, run_id: intent.runId, score: intent.score, stats: intent.stats ?? null });
-        return;
-      }
-      const { error } = await supabase.from("scores").insert({
-        game_id: intent.gameId,
-        user_id: intent.playerId,
-        score: intent.score,
-        stats: intent.stats ?? null,
-      });
-      if (error) throw error;
-    },
+    mutationFn: (intent: ScoreIntent) => savePlayerScore(intent.playerId, {
+      game_id: intent.gameId, run_id: intent.runId, score: intent.score, stats: intent.stats ?? null,
+    }),
     onMutate: (intent) => {
       if (intent.runId === runIdRef.current && intent.gameId === game.id && intent.playerId === user?.id) setSubmitState("saving");
     },
@@ -200,16 +178,22 @@ const GamePlayer = ({ game }: { game: Game }) => {
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  const start = () => {
+  const start = useCallback(() => {
     setRun(null);
     setSubmitState("idle");
     scoredRunRef.current = false;
     runIdRef.current = crypto.randomUUID();
     setFrameKey((k) => k + 1);
     setPhase(TrackAGame ? "playing" : "loading");
-    if (isCloudflareBackend) void arcadePost(`/games/${encodeURIComponent(game.id)}/play`, {}).catch(() => {});
-    else void supabase.rpc("increment_play_count", { p_game_id: game.id });
-  };
+    void arcadePost(`/games/${encodeURIComponent(game.id)}/play`, {}).catch(() => {});
+  }, [TrackAGame, game.id]);
+
+  useEffect(() => {
+    if (autoPlay && game.status === "published" && phase === "idle") {
+      window.scrollTo(0, 0);
+      start();
+    }
+  }, [autoPlay, game.status, phase, start]);
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) {
@@ -296,7 +280,7 @@ const GamePlayer = ({ game }: { game: Game }) => {
               onAchievement={handleAchievement}
             />
           </Suspense>
-        ) : game.html_path ? (
+        ) : game.track === "B" && game.html_path ? (
           <iframe
             key={frameKey}
             ref={iframeRef}
@@ -323,7 +307,7 @@ const GamePlayer = ({ game }: { game: Game }) => {
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-foreground/70 p-4 backdrop-blur-sm">
             <div className="w-full max-w-xs rounded-2xl bg-card p-6 text-center shadow-lg">
               <p className="font-mono text-[10px] tracking-widest text-muted-foreground">
-                RUN OVER
+                {run.stats?.result === "won" ? "COMPLETE" : "RUN OVER"}
               </p>
               <p className="mt-1.5 font-mono text-5xl font-bold tabular-nums">
                 {run.score.toLocaleString()}
@@ -331,6 +315,7 @@ const GamePlayer = ({ game }: { game: Game }) => {
               <p className="mt-1 font-mono text-[10px] tracking-widest text-muted-foreground">
                 {game.score_label.toUpperCase()}
               </p>
+              {run.summary && <p className="mt-2 text-sm font-medium">{run.summary}</p>}
 
               {user && run.score > 0 && (
                 <p

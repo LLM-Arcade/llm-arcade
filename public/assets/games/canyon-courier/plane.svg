@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 310">
+  <g stroke="#372219" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Far wing, struts and undercarriage -->
+    <path fill="#982d19" d="m312 185 140-29q17-3 22-12l-4-6-126-3z"/>
+    <path fill="#f6ae3d" d="m309 175 157-32q6-4-2-6l-138-6z"/>
+    <path fill="none" stroke-width="6" d="m420 140-23-80m61 76-29-77m-98 126 68 42-18-48m-143 0 59 71 47-61"/>
+    <g fill="#33261e">
+      <ellipse cx="398" cy="225" rx="15" ry="20"/>
+      <ellipse cx="299" cy="248" rx="18" ry="24"/>
+    </g>
+    <ellipse cx="304" cy="249" rx="10" ry="16" fill="#ba6941"/>
+    <ellipse cx="305" cy="248" rx="5" ry="9" fill="#ffe2a4"/>
+    <ellipse cx="402" cy="225" rx="6" ry="10" fill="#f6b440"/>
+
+    <!-- Red rudder with a cream chevron -->
+    <path fill="#d63914" d="M48 165 26 95q-3-9 9-12l25-1q17-1 28 13l48 64z"/>
+    <path fill="#fff1ca" stroke="none" d="m35 116 55-15 11 14-61 17z"/>
+    <path stroke-width="2" fill="none" d="m59 86 36 72"/>
+    <path fill="#ffb133" d="M122 160 36 150Q8 150 9 159q1 9 71 16z"/>
+    <path fill="#ce3613" d="M49 158c25-16 74-12 127-22l75-23q65-28 139-5c49 12 53 81-12 99-40 11-90 0-141-8L86 177q-44-7-37-19Z"/>
+    <path fill="#8d2816" stroke="none" d="M52 165c89-3 262 35 334 8l-10 32q-40 11-139-8L85 175Z"/>
+    <path fill="#ff6d24" stroke="none" d="M77 153q70 0 143-26c39-15 76-27 98-24l-22 18q-152 36-219 32Z"/>
+    <path fill="#ffedbe" stroke="none" d="m60 159 281-23-3 24-282 4z"/>
+    <path fill="#a42b18" d="M119 156 41 191q-11 5-2 8 15 7 45-1l97-36q5-9-62-6Z"/>
+    <path fill="#f2551a" stroke="none" d="m121 158-80 38q25 5 51-6l76-29z"/>
+    <path fill="#ffebb8" stroke="none" d="m71 183 34-4-16 7-32 4z"/>
+
+    <!-- Cabin and windshield -->
+    <path fill="#483128" d="M175 135q10-11 33-15l33-44q6-7 19-8h43q12 1 18 9l28 31-79 16z"/>
+    <path fill="#7e8a72" stroke-width="3" d="m222 117 27-39 21-2-3 32zM278 76l24 1 14 28-40 3zm36 2 29 27-19-1z"/>
+    <path fill="#ffe7b6" stroke="none" d="m251 80-20 31 9-2 21-30zm33 0-5 16 1-16zm8 0-10 24 7-1 11-23z"/>
+    <path fill="#fff2ce" d="m163 141 48-6 4 33-47 5z"/>
+    <path fill="none" stroke-width="2.5" d="m165 143 26 14 19-19"/>
+    <path fill="#ffb134" d="m337 103 32-1q29 40-5 105l-33-1q24-57 6-103Z"/>
+    <path fill="#842b18" stroke-width="2" d="M317 140h18l-1 6h-18zm-2 13h17l-2 6h-17zm-2 13h16l-2 6h-17z"/>
+    <path fill="#ec4814" d="M363 102q21-5 40 0c27 7 35 41 28 67q-10 42-53 41l-19-3c25-22 32-77 4-105Z"/>
+    <ellipse cx="408" cy="156" rx="36" ry="53" fill="#462c20" transform="rotate(9 408 156)"/>
+    <ellipse cx="409" cy="156" rx="29" ry="44" fill="#2a231d" stroke="#ae5832" stroke-width="3" transform="rotate(9 409 156)"/>
+    <path fill="#f58b25" stroke="none" d="m371 105 22-1-10 11-6 2z"/>
+    <path stroke="#dfa36a" stroke-width="5" d="m412 125-3 17m-15-9 7 11m-13 11 11-1m-10 21 12-11m3 22 3-16m13 8-6-13m14-10-11 2m11-23-12 10"/>
+
+    <!-- Propeller -->
+    <path fill="#39281d" d="M423 158 463 53q4-13 12-8 7 9-7 37l-40 78-40 103q-6 16-15 12-8-5 5-29Z"/>
+    <path stroke="#ffce62" stroke-width="8" stroke-linecap="butt" d="m462 65 11 4m-95 182 10 6"/>
+    <path fill="#faab32" d="M414 138q26-2 38 16-6 18-37 17-17-15-1-33Z"/>
+    <path fill="#fff1c9" stroke="none" d="M414 144q11-3 25 8l-23-2Z"/>
+    <g fill="none" stroke-width="3">
+      <path d="M473 96q27 38 5 91m10-66q10 19 2 41M369 206q-3-18 5-38"/>
+    </g>
+
+    <!-- Lower wing and its bracing -->
+    <path fill="#922b16" d="M246 175 87 244q-21 12 17 19l72 5q24 2 42-9l102-70 2-10Z"/>
+    <path fill="#e54513" d="M242 170 86 243q-15 9 13 14l76 5q23 1 40-9l108-74-13-5Z"/>
+    <path fill="#ff7622" stroke="none" d="M245 173 90 246q-10 5 10 7l28-3 139-75Z"/>
+    <path fill="#fff0c1" stroke="none" d="m120 230 107 12 14-10-102-11zm30-14 99 10 7-5-95-10z"/>
+    <path fill="none" stroke-width="2" d="m205 254 91-72m-95 74-78-7M114 63l88 159m-52-13 63-154"/>
+    <path fill="none" stroke-width="6" d="m116 67 35 145m51-138 1 148m56-148-10 43m55-53 2 45"/>
+
+    <!-- Cambered upper wing -->
+    <path fill="#9c3017" d="M77 51q-22 16 45 26l102 10 261-45q16-9 5-17Z"/>
+    <path fill="#f14a12" d="M73 49q-9 9 14 14l131 14 264-41q19-3 1-11l-83-12q-13-3-36 0Z"/>
+    <path fill="#ff9a32" stroke="none" d="M79 51 369 15l31 1-253 39-65 1Z"/>
+    <path fill="#ffedbe" stroke="none" d="m134 45 84 28 32-5-81-28zm51-7 80 27 14-2-77-27zm196-21 69 21 17-2-62-19z"/>
+    <path fill="none" stroke-width="2" d="m99 61 292-42m-166 56-27-10 212-32"/>
+  </g>
+</svg>

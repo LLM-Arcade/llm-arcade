@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import LaunchGate from "@/components/layout/LaunchGate";
-import Home from "./pages/Home";
 import Games from "./pages/Games";
 import GameDetail from "./pages/GameDetail";
 import CreatorProfile from "./pages/CreatorProfile";
@@ -31,15 +30,8 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
-            <Route
-              path="/"
-              element={
-                <LaunchGate>
-                  <Home />
-                </LaunchGate>
-              }
-            />
-            {/* Open pre-launch: guests can play; scores require sign-in */}
+            <Route path="/" element={<LaunchGate />} />
+            {/* Guest cards can play and save scores before launch. */}
             <Route path="/games" element={<Games />} />
             <Route path="/game/:slug" element={<GameDetail />} />
             <Route path="/creator/:username" element={<CreatorProfile />} />

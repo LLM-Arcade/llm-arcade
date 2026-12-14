@@ -1,5 +1,5 @@
 import ArcadeImage from "@/components/arcade/ArcadeImage";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
 import GamePlayer from "@/components/arcade/GamePlayer";
@@ -13,10 +13,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Bot, Gamepad2, Loader2 } from "lucide-react";
 
 const tabTriggerClass =
-  "rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm";
+  "rounded-full px-2 py-2 text-xs font-medium text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:px-4 sm:text-sm";
 
 const GameDetail = () => {
   const { slug = "" } = useParams();
+  const location = useLocation();
   const { data: game, isLoading, isError, refetch } = useGame(slug);
   const { data: games } = useGames();
 
@@ -81,7 +82,7 @@ const GameDetail = () => {
 
         {/* The cabinet is the hero: full content width, centered, above the fold */}
         <div className="fade-up mt-4" style={{ animationDelay: "60ms" }}>
-          <GamePlayer game={game} />
+          <GamePlayer key={game.id} game={game} autoPlay={location.state?.play === true} />
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -92,7 +93,7 @@ const GameDetail = () => {
                 {game.title}
               </h1>
               <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px] tracking-widest text-muted-foreground">
-                {game.era.toUpperCase()}-ERA
+                {game.era === "Original" ? "ORIGINAL" : `${game.era.toUpperCase()}-ERA`}
               </span>
               {game.genre && (
                 <span className="rounded-full bg-secondary px-2.5 py-1 font-mono text-[10px] tracking-widest text-muted-foreground">
@@ -116,7 +117,7 @@ const GameDetail = () => {
             </div>
 
             <Tabs defaultValue="leaderboard" className="mt-6">
-              <TabsList className="h-auto rounded-full bg-secondary p-1">
+              <TabsList className="h-auto max-w-full flex-wrap rounded-2xl bg-secondary p-1 sm:rounded-full">
                 <TabsTrigger value="leaderboard" className={tabTriggerClass}>
                   Leaderboard
                 </TabsTrigger>
@@ -163,8 +164,7 @@ const GameDetail = () => {
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed">
                       Leaderboard metric: <span className="font-semibold">{game.score_label}</span>.
-                      Scores save automatically when you're signed in — guests
-                      can claim a run right after signing in.
+                      Scores save automatically to your guest card or account.
                     </p>
                   </div>
                 </div>
