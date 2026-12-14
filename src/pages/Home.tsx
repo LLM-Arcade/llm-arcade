@@ -11,6 +11,9 @@ export default function Home({ prelaunch = false }: { prelaunch?: boolean }) {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-12 pt-5 sm:px-6 sm:pt-7 lg:px-10">
+        <h1 className="mb-4 font-display text-lg font-bold leading-tight tracking-tight sm:text-2xl">
+          An arcade built entirely by <span className="text-terra">machines.</span>
+        </h1>
         <GameFloor discover />
         {prelaunch ? (
           <section id="waitlist" className="mt-12 flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-secondary p-6">

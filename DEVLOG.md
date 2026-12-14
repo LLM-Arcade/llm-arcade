@@ -1365,3 +1365,30 @@ until the user signs in on llmarcade.fun in the driven browser.
   guest run saved 18,680 in local D1. Separate touch-drag, pause, mute and
   replay checks passed. Worker checks passed 27/27; both audits returned no
   known advisories. No hosted changes.
+
+## Rail locker and release preflight (2026-12-13)
+
+- Starting kits use existing medals rather than a second XP system. D1
+  stores a selection per card and game, linked to an earned achievement.
+  The Worker verifies the originating player, active medal and game before
+  equipping. The run snapshots its kit at launch. Practice stays unscored.
+- Local and Express lines branch across five districts. Dead End Depot adds
+  Switchjack's timed dodge and Stoker's reinforcements. Cinder Run adds a
+  starting shield and a +100 bonus per seal (maximum 19,680, cap 20,000).
+- Review caught the teaser in the floor count and rotating home title.
+  Restored the page headings and playable count. Coming-soon pages remain
+  discoverable on the homepage and in search, outside the playable pool.
+- Frozen installs, `pnpm run ci` (three Fast Refresh warnings), Worker check
+  (28 tests), both audits and identical Wasm rebuilds passed locally. The
+  eight originals tests cover the boss counters, missed warnings, mixed
+  routes, kit reset and replay. Local Chrome automation used Wasm positions
+  to drive inputs, reached both wave-six encounters, completed both cart
+  lines and verified earned kits after replay and reload. Checked controls
+  in all four `/dev` games, matched 18 game links to headings, and tested
+  floor widths from 320 to 1440. No real device or hosted playthrough.
+- No remote write. GitHub CLI authentication and the Windows Git credential
+  helper blocked publication. The historical CDP driver did not open Chrome
+  locally; Playwright checks are not a full verifier receipt. Its Supabase
+  guard misses automatic Worker writes. Guest redirects also differ from
+  A2. The acceptance key remains unchanged. Verify Vercel's production
+  branch, review exact preview trust and follow `README.md` for rollout.

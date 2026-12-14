@@ -12,7 +12,9 @@ const Login = () => {
   const configured = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
   return <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-4 py-10">
     <section className="w-full max-w-md text-center" aria-labelledby="account-title">
-      <h1 id="account-title" className="font-display text-2xl font-extrabold">Keep your player card</h1>
+      <h1 id="account-title" className="font-display text-2xl font-extrabold">
+        {location.pathname.startsWith("/signup") ? "Join the arcade" : "Keep your player card"}
+      </h1>
       <p className="mt-3 text-sm text-muted-foreground">Guest play needs no email. Your public name is {profile ? `@${profile.username}` : "your username"}.</p>
       <p className="mt-2 text-sm text-muted-foreground">A guest card uses a 30-day cookie in this browser. Clearing cookies or switching devices can lose access; a username alone cannot recover it.</p>
       <p className="mt-2 text-sm text-muted-foreground">An optional email account helps you return across devices. New accounts can keep the current guest card; existing accounts keep their own history, and a separate guest card stays in this browser.</p>

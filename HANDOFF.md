@@ -5,10 +5,11 @@ Local setup: `README.md`. Decision history: `DEVLOG.md`.
 
 ## Current state
 
-**Rail-yard 3D games (2026-12-13, local only).** Both cabinets now travel
-through Redrock Depot, Pine Hollow and Brassworks. Dead End Depot is an
-endless first-person zombie shooter with a Bellkeeper every third wave,
-Ray/Fan modes, a charged solar pulse and six perks. Cinder Run is a
+**Rail-yard 3D games (2026-12-13, local only).** Both cabinets have five
+districts and achievement-backed starting kits saved to guest/account cards.
+Dead End Depot is an endless first-person zombie shooter. The first boss
+is the Bellkeeper. Later junctions preview the next district and boss
+(including Switchjack and Stoker). Cinder Run is a
 1,200 m rail-cart ride with ten airborne seals and Local/Express choices
 at 400 and 800 m. The 3D filter finds both; play
 at `/game/dead-end-depot` and `/game/cinder-run` or use `/dev/<slug>` for
@@ -18,10 +19,9 @@ set in `src/games/rail-yard/`. Art is editable SVG, not generated imagery.
 The local D1 catalog now has **18 playable games plus Lastwatch**. The
 idempotent `cloudflare-backend/schema/originals.sql` contains all four new
 games and sixteen achievements. Reapplying it refreshes the two 3D games'
-descriptions and controls only for matching built-in rows. Next: human
-feedback on Bellkeeper difficulty and Express timing on real phones, then
-release review of the additive content and matching
-frontend. No hosted data, provider settings or deployments were changed.
+descriptions and controls only for matching built-in rows. See `README.md`
+for the additive `rail-loadouts.sql` → Worker → frontend → `originals.sql`
+order. No hosted data, provider settings or deployments were changed.
 
 **Double feature — local source, not deployed (2026-12-13).** The only API is
 the Cloudflare Worker with D1, guest cards and optional Clerk accounts. The
@@ -36,11 +36,14 @@ Worker catalog. New games use C++20, Wasm and hand-authored static art. See
 `src/games/native/` and `scripts/harness/originals.mjs`. The first two
 games on this host were Canyon Courier and Lantern Grove.
 
-**Next:** playtest these builds, review the additive seed against the target
-catalog, then obtain release approval for the matching frontend and D1 content.
-Do not reinitialize hosted D1. The old read-only browser verifier needs a new
-Worker-aware write guard before any live use. The GitHub Linux compiler
-rebuild, hosted sign-in, guest cookie, and leaderboard checks remain external.
+**Next:** Jeff requested reviewed promotion to `dev`, then `prod`. The
+feature branch has not been published. Restore GitHub push/PR access, review
+the changes and rerun checks on the final PR head. Verify Vercel's Production
+Branch directly and agree the exact preview origin before changing Worker
+trust (currently the recovery branch). Do not reinitialize D1. The historical
+browser verifier needs a Worker-aware write guard before live use. Its A2
+redirect expectations predate guest cards and Clerk; reconcile separately,
+not by hiding guest settings or changing the acceptance key in this branch.
 
 ## Historical notes (not current setup instructions)
 

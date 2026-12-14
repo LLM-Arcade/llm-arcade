@@ -23,9 +23,13 @@ export default function GameFloor({ discover = false }: { discover?: boolean }) 
   const navigate = useNavigate();
   const search = params.get("q")?.trim() ?? "";
   const eras = Array.from(new Set(games.map(game => game.era)));
-  const visible = games.filter(game => (!era || game.era === era)
+  const matches = games.filter(game => (!era || game.era === era)
     && category.match.test(game.genre) && `${game.title} ${game.genre} ${game.era}`.toLowerCase().includes(search.toLowerCase()));
-  const playable = visible.filter(game => game.status === "published");
+  const visible = matches.filter(game => game.status === "published");
+  // Keep teaser pages discoverable, without counting them as playable or
+  // sending someone there from Surprise me.
+  const upcoming = discover || search || era || category !== categories[0]
+    ? matches.filter(game => game.status === "coming_soon") : [];
   const Heading = discover ? "h2" : "h1";
   if (isError) return <div role="alert" className="py-16 text-center">
     <h1 className="font-display text-2xl font-bold">The game floor could not load.</h1>
@@ -35,14 +39,16 @@ export default function GameFloor({ discover = false }: { discover?: boolean }) 
     {discover && <Spotlight games={games} />}
     <section className={discover ? "mt-8 sm:mt-10" : ""}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Heading className="flex items-center gap-3 font-display text-[30px] font-extrabold tracking-[-.05em] sm:text-[36px]">
-          {discover ? "Game floor" : "All games"}
-          {!isLoading && <span className="rounded-full bg-foreground/[.07] px-2.5 py-1 font-mono text-xs tracking-normal" aria-live="polite">{visible.length}</span>}
-        </Heading>
-        <button disabled={!playable.length} onClick={() => navigate(`/game/${playable[Math.floor(Math.random() * playable.length)].slug}`, { state: { play: true } })}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Heading className="font-display text-[26px] font-extrabold tracking-[-.05em] sm:text-[36px]">Game floor</Heading>
+          {!isLoading && <span className="rounded-full bg-foreground/[.07] px-2.5 py-1 font-mono text-[10px] sm:text-xs" aria-live="polite">
+            <span data-count>{visible.length}</span> PLAYABLE
+          </span>}
+        </div>
+        <button disabled={!visible.length} onClick={() => navigate(`/game/${visible[Math.floor(Math.random() * visible.length)].slug}`, { state: { play: true } })}
           aria-label="Surprise me" title="Surprise me"
           className="flex h-10 items-center gap-2 rounded-full border border-foreground/20 px-4 text-sm font-semibold transition-colors hover:bg-card disabled:opacity-50">
-          <Dices size={18} /><span className="max-[360px]:hidden">Surprise me</span>
+          <Dices size={18} /><span className="max-[420px]:hidden">Surprise me</span>
         </button>
       </div>
       {!discover && <label className="mt-4 flex items-center gap-2 rounded-full border bg-card px-4 sm:hidden">
@@ -78,10 +84,16 @@ export default function GameFloor({ discover = false }: { discover?: boolean }) 
         {isLoading ? Array.from({ length: 5 }, (_, i) => <div key={i} className="aspect-square animate-pulse rounded-2xl bg-secondary" />)
           : visible.map(game => <GameTile key={game.id} game={game} />)}
       </div>
-      {!isLoading && !visible.length && <div className="my-16 text-center">
+      {!isLoading && !visible.length && !upcoming.length && <div className="my-16 text-center">
         <p className="font-display text-xl font-bold">No games match those filters.</p>
         <button className="mt-3 font-semibold text-terra underline" onClick={() => { setCategory(categories[0]); setEra(""); setParams({}); }}>Show all games</button>
       </div>}
     </section>
+    {upcoming.length > 0 && <section className="mt-10">
+      <h2 className="mb-4 font-display text-2xl font-extrabold tracking-tight">Coming soon</h2>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {upcoming.map(game => <GameTile key={game.id} game={game} />)}
+      </div>
+    </section>}
   </>;
 }

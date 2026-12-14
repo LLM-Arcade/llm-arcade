@@ -8,7 +8,7 @@ import "./spotlight.css";
 
 const art = "/assets/games/canyon-courier/";
 const summaries: Record<string, string> = {
-  "original:dead-end-depot": "Hold back the horde. Silence the Bellkeeper every third wave.",
+  "original:dead-end-depot": "Hold back the horde. Choose your route and face three bosses.",
   "original:cinder-run": "Jump for seals and ride the Express for double points.",
   "original:canyon-courier": "Dodge storms and deliver the mail across the canyon.",
   "original:lantern-grove": "Turn the branches to light every lantern in five moonlit groves.",
@@ -48,9 +48,9 @@ export default function Spotlight({ games }: { games: Game[] }) {
             <Star className={flight ? "text-[#af3915]" : "text-[#ffbc46]"} size={15} fill="currentColor" />
             Featured game
           </div>
-          <h1 className={`mt-3 text-balance font-display font-extrabold leading-[.89] tracking-[-.065em] ${flight ? "poster-title" : "cover-title"}`}>
+          <h2 className={`mt-3 text-balance font-display font-extrabold leading-[.89] tracking-[-.065em] ${flight ? "poster-title" : "cover-title"}`}>
             {flight ? <>Canyon <br />Courier</> : game.title}
-          </h1>
+          </h2>
           <p className="spotlight-summary mt-4 line-clamp-2 max-w-[320px] font-medium leading-snug">
             {summaries[game.id] ?? game.description}
           </p>
