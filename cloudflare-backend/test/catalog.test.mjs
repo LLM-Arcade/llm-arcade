@@ -2,8 +2,56 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile, access } from "node:fs/promises";
 import { build } from "esbuild";
-import { fixture, ORIGIN } from "./fixture.mjs";
+import { fixture, ORIGIN, cookies } from "./fixture.mjs";
 import { schemaStatements } from "../scripts/schema-statements.mjs";
+
+test("rail kits require the correct card's medal and survive signup, replay and reseeding", async () => {
+  const app = await fixture({ catalog: true });
+  try {
+    const statements = await schemaStatements(["rail-loadouts.sql", "originals.sql"]);
+    const seed = () => app.db.batch(statements.map(({ sql }) => app.db.prepare(sql)));
+    await seed();
+    const guest = cookies(await app.post("/api/auth/guest", {}));
+    const me = (await (await app.request("/api/me", { headers: { Cookie: guest } })).json()).data;
+    const depot = "original:dead-end-depot", cart = "original:cinder-run";
+    const rpc = (auth, playerId, gameId, name, args = {}) => app.post("/api/community/rpc", {
+      name, args: { p_expected_player_id: playerId, p_game_id: gameId, ...args },
+    }, auth);
+    const read = async (auth, game, owner = me.id) => {
+      const response = await rpc(auth, owner, game, "get_rail_loadout");
+      assert.equal(response.status, 200);
+      return (await response.json()).data;
+    };
+    const set = (game, kit, auth = guest, owner = me.id) =>
+      rpc(auth, owner, game, "set_rail_loadout", { p_kit: kit });
+    assert.equal((await set(cart, 1, "")).status, 401);
+    assert.equal((await set(depot, 1)).status, 403);
+    assert.equal((await set(cart, "1")).status, 400);
+    assert.equal((await set("original:lantern-grove", 0)).status, 400);
+    assert.equal((await set(cart, 0, { Cookie: guest, Origin: "https://other.example.test" })).status, 403);
+    for (const [game, first, second] of [[depot, "night-shift", "bell-breaker"], [cart, "fare-paid", "stamp-book"]]) {
+      assert.deepEqual(await read(guest, game), { available: [0], equipped: 0 });
+      for (const [kit, slug] of [[1, first], [2, second]]) {
+        assert.equal((await set(game, kit)).status, 403);
+        assert.equal((await rpc(guest, me.id, game, "unlock_achievement", { p_slug: slug })).status, 200);
+        assert.equal((await set(game, kit)).status, 200);
+        assert.equal((await read(guest, game)).equipped, kit);
+      }
+    }
+    await seed();
+    const linked = await app.login({}, guest);
+    assert.equal(linked.user.id, me.id);
+    assert.deepEqual(await read(linked.auth, cart), { available: [0, 1, 2], equipped: 2 });
+    const other = await app.login({ sub: "user_bob", email: "bob@example.test" });
+    assert.equal((await set(cart, 0, other.auth)).status, 409);
+    assert.equal((await rpc(other.auth, me.id, cart, "get_rail_loadout")).status, 409);
+    assert.equal((await set(cart, 2, other.auth, other.user.id)).status, 403);
+    assert.deepEqual(await read(other.auth, cart, other.user.id), { available: [0], equipped: 0 });
+    assert.equal((await set(cart, 0, linked.auth)).status, 200);
+    assert.deepEqual(await read(linked.auth, cart), { available: [0, 1, 2], equipped: 0 });
+    assert.equal((await read(linked.auth, depot)).equipped, 2);
+  } finally { await app.runtime.dispose(); }
+});
 
 test("originals add playable cabinets and valid achievement slugs without replacing the catalog", async () => {
   const app = await fixture({ catalog: true, accounts: false });

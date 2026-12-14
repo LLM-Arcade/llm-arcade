@@ -39,15 +39,28 @@ HTML games too.
 
 ### Rail-yard challenges
 
+On the public game pages, choose a kit in the Rail locker before each run.
+The Worker saves one selection per game on your card. The standard kit is
+always available. `/dev/<slug>` skips the locker and uses the standard kit.
+
+| Game | Unlock | Starting effect |
+| --- | --- | --- |
+| Dead End Depot | Clear wave 1 | Frost glass: one rank of Still time |
+| Dead End Depot | Defeat the Bellkeeper | Blood amber: one rank of Siphon |
+| Cinder Run | Collect 10 tickets | Bumper: shield the first leg |
+| Cinder Run | Collect 5 seals in one trip | Postmaster: +100 per seal |
+
 - **Dead End Depot:** Ray rewards precision. Fan trades speed for coverage
-  across three enemies. Each third wave brings a Bellkeeper: land three hits
-  during its warning or spend a pulse to silence it for 150 points. After the
-  wave the fight moves to the next district. The rotating fourth perk can
-  heal you during long chains, freeze the horde on pulse, or reduce pulse cost.
+  across three enemies. A boss appears every third wave. During its warning,
+  hit Bellkeeper three times, move out of Switchjack's marked spot (A/D or
+  Dodge), or hit Stoker with Fan to prevent four reinforcements. A pulse
+  counters any warning. After the perk choice, take Local for up to 15 HP or
+  Express for a full pulse. Both routes preview the next boss.
 - **Cinder Run:** At 400 and 800 m, Local shields one crash on the next leg.
-  Express runs 18% faster and doubles ticket points. A clean leg is worth 200;
-  jump through the red seal above each set of hurdles for another 175.
-  The best all-Express run earns 18,680 with all 50 tickets and 10 seals.
+  Express runs 18% faster and doubles ticket points. Local visits Pine Hollow
+  and Brassworks; Express visits Saltwind Cut and Ember Pass. Mix the two
+  routes freely. A clean leg is worth 200. The best all-Express run earns
+  18,680 with all 50 tickets and 10 seals, or 19,680 with Postmaster.
 
 ## Change a cabinet
 
@@ -68,9 +81,23 @@ HTML games too.
   achievements. Reapplying it refreshes the two rail games' descriptions and
   controls without resetting play counts, awards or publication settings.
   It runs automatically **only in the local dev database**.
-  For an existing hosted D1 database, review and apply this content separately
-  with release approval. Do not replay the initial recovery schema or overwrite
-  an existing slug. Deploy the matching frontend before enabling the rows.
+
+### Release order (preview first, then production)
+
+Use the [branch workflow](docs/BRANCH-WORKFLOW.md). Git promotion does not
+update the Worker or D1. For each approved target:
+
+1. Verify the exact Vercel origin, Worker and D1 binding. Review the existing
+   database and back it up. Check game and achievement IDs and slugs for
+   collisions. Do not replay recovery initialization.
+2. Apply only `cloudflare-backend/schema/rail-loadouts.sql` to add the empty
+   selection table. Deploy the matching Worker with the existing target's
+   bindings, secrets and exact approved origin. Do not trust wildcard origins.
+3. Verify the matching frontend deployment before applying `originals.sql`
+   as a batch: its new rows are published immediately. Test as a fresh guest,
+   earn a medal, replay, equip the kit and reload. Verify the kit and score.
+4. If rollback is needed, unpublish just the newly added games via admin
+   before reverting the frontend and Worker. Keep the table and earned data.
 
 ## Verify
 

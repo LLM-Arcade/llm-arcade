@@ -1,9 +1,10 @@
 #include "../native/cabinet.hpp"
+#include "../rail-yard/route.hpp"
 
 namespace {
 constexpr int Capacity = 48;
 constexpr double Eye = 1.55, Horizon = .43, Reach = 2.45;
-enum Kind { Walker = 1, Runner, Conductor, Bellkeeper };
+enum Kind { Walker = 1, Runner, Conductor, Bellkeeper, Switchjack, Stoker };
 constexpr double AlarmWindow = 2.6;
 constexpr int InterruptHits = 3;
 struct Zombie {
@@ -12,19 +13,24 @@ struct Zombie {
 };
 Zombie mob[Capacity];
 int waveNumber, pending, alive, kills, health, charge, chain, longest, power, haste;
-int siphon, stasis, capacitor, bosses, stops, bellHits, bossMax, fanKills;
-double bellDelay, bellTimer, frozen, silenced;
+int siphon, stasis, capacitor, bosses, stops, bellHits, bossMax, fanKills, zone;
+double bellDelay, bellTimer, frozen, silenced, markedX;
 double clockTime, spawnDelay, nextShot, hurt, immunity, pulseTime, chainTime, spark;
 double aimX, aimY, playerX, horizontal, vertical, shotFlash;
-bool started, held, tapped, choosing, fan;
+bool started, held, tapped, choosing, fan, junction;
 
 double min(double a, double b) { return a < b ? a : b; }
 double max(double a, double b) { return a > b ? a : b; }
 double clamp(double value, double lo, double hi) { return min(hi, max(lo, value)); }
-double sizeOf(int kind) { return kind == Bellkeeper ? 1.68 : kind == Conductor ? 1.29 : kind == Runner ? .86 : 1; }
+bool isBoss(int kind) { return kind >= Bellkeeper; }
+int guardian(int district) {
+    if (district == Redrock) return Bellkeeper;
+    return district == Hollow || district == Ember ? Switchjack : Stoker;
+}
+double sizeOf(int kind) { return isBoss(kind) ? 1.68 : kind == Conductor ? 1.29 : kind == Runner ? .86 : 1; }
 void addPoints(int n) { points = static_cast<int>(min(99999999, points + n)); }
 int pulseCost() { return 8 - capacitor; }
-int bossLife() { return mob[0].kind == Bellkeeper ? mob[0].hp : 0; }
+int bossLife() { return isBoss(mob[0].kind) ? mob[0].hp : 0; }
 
 void takeDamage(int amount) {
     health -= amount;
@@ -37,18 +43,32 @@ void takeDamage(int amount) {
     }
 }
 
-// The Bellkeeper occupies slot zero for the entire encounter. The bell
-// remains dangerous at range, so clearing only the front row isn't enough.
-void updateBell(double dt) {
+void interrupt() {
+    bellTimer = 0;
+    bellDelay = 3;
+    silenced = 1;
+    ++stops;
+    addPoints(150);
+}
+
+// All guardians reserve slot zero. Switchjack marks where you stood at
+// the whistle. The Stoker calls reinforcements instead of doing damage.
+void updateGuardian(double dt) {
     if (!bossLife()) return;
     if (bellTimer > 0) {
         bellTimer = max(0, bellTimer - dt);
         if (!bellTimer) {
-            takeDamage(22);
+            if (mob[0].kind == Switchjack && __builtin_fabs(playerX - markedX) >= 1.25) {
+                interrupt();
+                return;
+            }
+            if (mob[0].kind == Stoker) pending += 4;
+            else takeDamage(mob[0].kind == Switchjack ? 30 : 22);
             bellDelay = 2.5;
         }
     } else if ((bellDelay -= dt) <= 0) {
         bellTimer = AlarmWindow;
+        markedX = playerX;
         bellHits = 0;
     }
 }
@@ -72,7 +92,7 @@ void spawn(double depth, double x) {
 
 void beginWave() {
     ++waveNumber;
-    choosing = false;
+    choosing = junction = false;
     held = tapped = false;
     pending = static_cast<int>(min(150, 10 + waveNumber * 4));
     spawnDelay = .72;
@@ -84,7 +104,7 @@ void beginWave() {
     playerX = 0;
     if (waveNumber % 3 == 0) {
         bossMax = 34 + waveNumber * 6;
-        mob[0] = {Bellkeeper, bossMax, 0, 9.5, .55, 0, 0, 0};
+        mob[0] = {guardian(zone), bossMax, 0, 9.5, .55, 0, 0, 0};
         --pending;
         ++alive;
     } else {
@@ -99,14 +119,9 @@ void beginWave() {
 }
 
 void hit(Zombie& m, int damage, bool fromPulse) {
-    if (m.kind == Bellkeeper && bellTimer > 0) {
-        if (fromPulse || ++bellHits >= InterruptHits) {
-            bellTimer = 0;
-            bellDelay = 3;
-            silenced = 1;
-            ++stops;
-            addPoints(150);
-        }
+    if (isBoss(m.kind) && bellTimer > 0) {
+        if (fromPulse || (m.kind == Bellkeeper && ++bellHits >= InterruptHits)
+            || (m.kind == Stoker && fan)) interrupt();
     }
     m.hp -= damage;
     m.reaction = .14;
@@ -118,9 +133,9 @@ void hit(Zombie& m, int damage, bool fromPulse) {
     if (!fromPulse && charge < pulseCost()) ++charge;
     if (!fromPulse && fan) ++fanKills;
     if (siphon && chain % 5 == 0) health = static_cast<int>(min(100, health + siphon * 3));
-    if (m.kind == Bellkeeper) {
+    if (isBoss(m.kind)) {
         ++bosses;
-        awards |= 8;
+        if (m.kind == Bellkeeper) awards |= 8;
         bellTimer = 0;
         addPoints(500);
     }
@@ -176,20 +191,23 @@ void spread(double dt) {
             const double gap = .54 * (sizeOf(a.kind) + sizeOf(b.kind)) - __builtin_fabs(dx);
             if (gap <= 0) continue;
             const double push = min(.45 * gap, dt * 1.3) * (dx < 0 ? -1 : 1);
-            if (a.kind != Bellkeeper) a.x = clamp(a.x + push, -4.8, 4.8);
-            if (b.kind != Bellkeeper) b.x = clamp(b.x - push, -4.8, 4.8);
+            if (!isBoss(a.kind)) a.x = clamp(a.x + push, -4.8, 4.8);
+            if (!isBoss(b.kind)) b.x = clamp(b.x - push, -4.8, 4.8);
         }
     }
 }
 }
 
 extern "C" {
-void init(unsigned seed) {
+void init(unsigned seed, int kit) {
     reset(seed);
+    zone = Redrock;
     for (auto& m : mob) m.kind = 0;
     clockTime = chainTime = 0;
     started = choosing = fan = false;
-    siphon = stasis = capacitor = bosses = stops = fanKills = 0;
+    stasis = kit == 1;
+    siphon = kit == 2;
+    capacitor = bosses = stops = fanKills = 0;
     waveNumber = kills = longest = alive = charge = power = haste = 0;
     health = 100;
     aimX = .5;
@@ -216,7 +234,24 @@ double depth(int i) { return mob[i].z; }
 double scale(int i) { return sizeOf(__builtin_abs(mob[i].kind)); }
 double reaction(int i) { return mob[i].reaction; }
 int wave() { return waveNumber; }
-int district() { return ((waveNumber - 1) / 3) % 3; }
+int district() { return zone; }
+int atJunction() { return junction; }
+int nextDistrict(int choice) { return destination(waveNumber / 3, choice); }
+int districtBoss(int district) { return guardian(district); }
+int dodgeDirection() {
+    if (mob[0].kind != Switchjack || !bellTimer || __builtin_fabs(playerX - markedX) >= 1.25) return 0;
+    return markedX >= 0 ? -1 : 1;
+}
+void dodge() {
+    if (!outcome && dodgeDirection()) playerX = dodgeDirection() * 1.65;
+}
+void route(int choice) {
+    if (!junction || (choice != 1 && choice != 2)) return;
+    zone = nextDistrict(choice);
+    if (choice == 1) health = static_cast<int>(min(100, health + 15));
+    else charge = pulseCost();
+    beginWave();
+}
 int bossHp() { return bossLife(); }
 int bossHealthMax() { return bossMax; }
 int defeated() { return bosses; }
@@ -260,7 +295,7 @@ void burst() {
     frozen = stasis * .9;
     for (auto& m : mob) {
         if (m.kind <= 0) continue;
-        if (m.kind != Bellkeeper) m.recoil = 2.4;
+        if (!isBoss(m.kind)) m.recoil = 2.4;
         hit(m, 5 + power, true);
     }
 }
@@ -283,7 +318,7 @@ int special() {
     return 0;
 }
 void upgrade(int choice) {
-    if (!choosing || outcome) return;
+    if (!choosing || junction || outcome) return;
     if (choice < 1 || choice > 4) return;
     const int perk = choice == 4 ? special() : choice;
     if (!perk || rank(perk) >= limit(perk)) return;
@@ -299,7 +334,8 @@ void upgrade(int choice) {
         ++capacitor;
         if (charge > pulseCost()) charge = pulseCost();
     }
-    beginWave();
+    if (waveNumber % 3 == 0) junction = true;
+    else beginWave();
 }
 
 void tick(double dt, int strafe, int dx, int dy) {
@@ -328,7 +364,7 @@ void tick(double dt, int strafe, int dx, int dy) {
         shoot();
         tapped = false;
     }
-    updateBell(advance);
+    updateGuardian(advance);
     if (outcome) return;
     spread(advance);
     for (auto& m : mob) {
@@ -339,7 +375,7 @@ void tick(double dt, int strafe, int dx, int dy) {
             continue;
         }
         const double step = m.speed * advance;
-        if (m.kind == Bellkeeper) {
+        if (isBoss(m.kind)) {
             m.z = max(6.5, m.z - step);
             continue;
         }

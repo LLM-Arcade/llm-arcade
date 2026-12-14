@@ -1,11 +1,12 @@
 #include "../native/cabinet.hpp"
+#include "../rail-yard/route.hpp"
 
 namespace {
 constexpr int Rows = 60, Gap = 20, Section = 20;
 constexpr double LaneWidth = 2.8, Gravity = 17;
 enum Item { Clear, Ticket, Barrier, Freight };
 int track[Rows][3], stamps[Rows];
-int target, passed, tickets, hull, streak, jumps;
+int target, passed, tickets, hull, streak, jumps, zone, sealValue;
 int seals, expressLegs, legTickets, legSeals, lastGain, shieldSaves, cleanLegs;
 double distance, positionX, altitude, lift, feedback, banner;
 bool started, station, express, shield, clean, blocked;
@@ -20,14 +21,17 @@ double approach(double current, double goal, double step) {
 }
 
 extern "C" {
-void init(unsigned seed) {
+void init(unsigned seed, int kit) {
     reset(seed);
+    zone = Redrock;
+    sealValue = kit == 2 ? 275 : 175;
     target = 1;
     passed = streak = tickets = jumps = 0;
     seals = expressLegs = legTickets = legSeals = lastGain = shieldSaves = cleanLegs = 0;
     distance = positionX = altitude = lift = feedback = banner = 0;
     hull = 3;
-    started = station = express = shield = blocked = false;
+    started = station = express = blocked = false;
+    shield = kit == 1;
     clean = true;
     // A ticket or airborne seal always lies on a path that moves at
     // most one track per row, even on the faster express route.
@@ -57,7 +61,9 @@ int lives() { return hull; }
 int chain() { return streak; }
 int cleared() { return jumps; }
 int playing() { return started; }
-int district() { return (passed - (station || passed == Rows ? 1 : 0)) / Section; }
+int district() { return zone; }
+int nextDistrict(int choice) { return destination(passed / Section, choice); }
+int sealPoints() { return sealValue; }
 int atStation() { return station; }
 int fast() { return express; }
 int protectedCart() { return shield; }
@@ -80,6 +86,7 @@ int hurdleSoon() {
 }
 void route(int choice) {
     if (!station || outcome || (choice != 1 && choice != 2)) return;
+    zone = nextDistrict(choice);
     station = false;
     express = choice == 2;
     shield = !express;
@@ -130,7 +137,7 @@ void tick(double dt) {
         if (lane == stamps[row]) {
             ++seals;
             ++legSeals;
-            points += 175;
+            points += sealValue;
             if (seals >= 5) awards |= 8;
         }
     } else {

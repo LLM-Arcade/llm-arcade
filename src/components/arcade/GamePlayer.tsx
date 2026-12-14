@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useArcadeBridge, sanitizeScore, type ArcadeScorePayload } from "@/lib/arcade-sdk";
 import { authCta } from "@/lib/known-player";
 import { gameRegistry } from "@/games/registry";
+import RailLocker from "@/games/rail-yard/RailLocker";
 import { useLeaderboard } from "@/hooks/useLeaderboard";
 import { useUnlockAchievement } from "@/hooks/useAchievements";
 import { gameArt, type Game } from "@/hooks/useGames";
@@ -24,7 +25,7 @@ const HELD_SCORE_TTL_MS = 30 * 60_000;
 const heldKey = (slug: string) => `held-score:${slug}`;
 
 const GamePlayer = ({ game, autoPlay = false }: { game: Game; autoPlay?: boolean }) => {
-  const { user } = useAuth();
+  const { user, loading: loadingPlayer } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -271,14 +272,16 @@ const GamePlayer = ({ game, autoPlay = false }: { game: Game; autoPlay?: boolean
               </div>
             }
           >
-            <TrackAGame
-              key={frameKey}
-              onScore={(p) => {
-                const score = sanitizeScore(p.score, game.score_cap);
-                if (score !== null) handleGameOver({ ...p, score });
-              }}
-              onAchievement={handleAchievement}
-            />
+            <RailLocker key={frameKey} gameId={game.id} playerId={user?.id} loading={loadingPlayer}>
+              {kit => <TrackAGame
+                kit={kit}
+                onScore={(p) => {
+                  const score = sanitizeScore(p.score, game.score_cap);
+                  if (score !== null) handleGameOver({ ...p, score });
+                }}
+                onAchievement={handleAchievement}
+              />}
+            </RailLocker>
           </Suspense>
         ) : game.track === "B" && game.html_path ? (
           <iframe

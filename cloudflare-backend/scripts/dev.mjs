@@ -15,7 +15,7 @@ const worker = new Miniflare(convertV4MiniflareOptions({
 }));
 try {
   const db = await worker.getD1Database("ARCADE_DB");
-  const schema = await schemaStatements([...allSchemas, "originals.sql"]);
+  const schema = await schemaStatements([...allSchemas, "rail-loadouts.sql", "originals.sql"]);
   await db.batch(schema.map(({ sql }) => db.prepare(sql)));
   await db.prepare("UPDATE site_settings SET launched = 1 WHERE id = 1").run();
   const server = await createServer({

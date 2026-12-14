@@ -48,10 +48,18 @@ Clerk also needs the approved Worker-only keys. See the release checks in
   cold/warm requests above that budget. Real browser/deployed CPU acceptance
   remains required. Capacity is 400 MiB; uploads use a verified account.
 
-Original game files and engine code have not changed. The reconstructed catalog
+The reconstructed catalog
 contains 15 shipped games, with 14 source-selected playable entries and one
 source playtest gate. All reconstructed content is marked as such; source does not
 recover original IDs, accounts, scores, uploads or production settings.
+
+The four new games are separate additive content. See the
+[release order](../README.md#release-order-preview-first-then-production).
+`get_rail_loadout` and `set_rail_loadout` require an authenticated card and
+matching expected player ID. Nonstandard selections refer to that card's
+existing `user_achievements` row; resetting a kit does not erase the award.
+Like the other cabinets, these use manifest-validated client achievements,
+not server replay verification.
 
 Some metadata is absent from source. SQL achievement definitions are retained
 where available; fallback names/hints/XP for seven games and two replacement

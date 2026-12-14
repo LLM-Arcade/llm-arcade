@@ -3,7 +3,7 @@ import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import type { ArcadeGameProps } from "../registry";
 
 export interface Engine {
-  init(seed: number): void;
+  init(seed: number, kit?: number): void;
   score(): number;
   medals(): number;
   result(): number;
@@ -63,12 +63,12 @@ export default function NativeCabinet<T extends Engine>(props: Props<T>) {
       const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
       if (controller.signal.aborted) return;
       const game = instance.exports as unknown as T;
-      game.init(crypto.getRandomValues(new Uint32Array(1))[0]);
+      game.init(crypto.getRandomValues(new Uint32Array(1))[0], props.kit ?? 0);
       setEngine(game);
     }
     load().catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [props.source, attempt]);
+  }, [props.source, props.kit, attempt]);
 
   const act = useCallback((action: () => void) => {
     if (!engine || paused || engine.result()) return;

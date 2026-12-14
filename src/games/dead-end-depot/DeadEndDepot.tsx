@@ -22,6 +22,12 @@ export interface Depot extends Engine {
   reaction(i: number): number;
   wave(): number;
   district(): number;
+  atJunction(): number;
+  nextDistrict(choice: number): number;
+  districtBoss(district: number): number;
+  route(choice: number): void;
+  dodgeDirection(): number;
+  dodge(): void;
   bossHp(): number;
   bossHealthMax(): number;
   defeated(): number;
@@ -58,7 +64,8 @@ export interface Depot extends Engine {
   tick(dt: number, strafe: number, dx: number, dy: number): void;
 }
 
-const art = ["face", "coat", "flare", "keeper", "bell"];
+const art = ["face", "coat", "flare", "keeper", "bell", "switchjack", "stoker"];
+const guardians: Record<number, string> = { 4: "Bellkeeper", 5: "Switchjack", 6: "Stoker" };
 const keys = ["KeyA", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "KeyE", "KeyQ", "Digit1", "Digit2", "Digit3", "Digit4"];
 const medals = ["night-shift", "century", "last-train", "bell-breaker", "twenty-deep"];
 const perks: Record<number, [string, (rank: number) => string]> = {
@@ -72,9 +79,18 @@ const perks: Record<number, [string, (rank: number) => string]> = {
 
 function PerkStop({ game: g, choose }: { game: Depot; choose: (slot: number) => void }) {
   const next = g.wave() + 1;
-  const district = Math.floor(g.wave() / 3) % districts.length;
+  const district = g.district();
+  if (g.atJunction()) return <Dispatch fork district={district} title="Choose your line"
+    detail={`${g.hp()} HP · ${g.energy()}/${g.required()} pulse · Next boss on wave ${next + 2}`}>
+    {[1, 2].map(route => {
+      const destination = g.nextDistrict(route);
+      return <Choice key={route} number={route} destination={destination} accent={route === 2}
+        label={guardians[g.districtBoss(destination)]} onChoose={() => choose(route)}
+        description={route === 1 ? "Local · Recover 15 HP." : "Express · Refill your pulse."} />;
+    })}
+  </Dispatch>;
   return <Dispatch district={district} title={`Wave ${g.wave()} clear`}
-    detail={`${g.hp()} HP · ${g.down()} down · Pick a perk for ${next % 3 === 0 ? "the Bellkeeper" : `wave ${next}`}.`}>
+    detail={`${g.hp()} HP · ${g.down()} down · Pick a perk for ${next % 3 === 0 ? guardians[g.districtBoss(district)] : `wave ${next}`}.`}>
     {[1, 2, 3, g.special()].map((perk, i) => {
       if (!perk) return null;
       const [name, describe] = perks[perk];
@@ -89,17 +105,20 @@ function PerkStop({ game: g, choose }: { game: Depot; choose: (slot: number) => 
 function BossBar({ game: g }: { game: Depot }) {
   const warning = g.warning() > 0;
   const hits = g.hitsNeeded();
+  const kind = g.kind(0);
+  const counter = kind === 5 ? (g.dodgeDirection() ? "Sidestep or pulse" : "Clear! Hold position")
+    : kind === 6 ? "Fan hit or pulse to stop +4" : `Silence: ${hits} hit${hits === 1 ? "" : "s"} or pulse`;
   return <div className="absolute left-1/2 top-[51px] w-[88%] max-w-xs -translate-x-1/2 rounded-xl bg-[#291b13]/95 px-3 py-1.5 min-[1100px]:top-3 min-[1100px]:py-2">
     <div className="flex items-center gap-2 text-xs font-bold">
-      <img alt="" className="size-4" src="/assets/games/dead-end-depot/bell.svg" />
-      <span className="flex-1">Bellkeeper</span>
+      <img alt="" className="size-4" src={`/assets/games/dead-end-depot/${kind === 4 ? "bell" : guardians[kind].toLowerCase()}.svg`} />
+      <span className="flex-1">{guardians[kind]}</span>
       <span className="font-mono text-[#ffcd70]">{g.bossHp()} / {g.bossHealthMax()}</span>
     </div>
     <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/20">
       <div className="h-full bg-[#ff723d]" style={{ width: `${100 * g.bossHp() / g.bossHealthMax()}%` }} />
     </div>
     {(warning || g.silence() > 0) && <p className="mt-1 text-center text-[11px] font-bold leading-tight text-[#ffdb77] sm:text-sm">
-      {warning ? `Silence: ${hits} hit${hits === 1 ? "" : "s"} or pulse · ${g.warning().toFixed(1)}s` : "Bell silenced! +150"}
+      {warning ? `${counter} · ${g.warning().toFixed(1)}s` : "Countered! +150"}
     </p>}
   </div>;
 }
@@ -110,14 +129,14 @@ export default function DeadEndDepot(props: ArcadeGameProps) {
   const pointer = useRef<number | null>(null);
   const axis = (plus: string, minus: string) => Number(down.current.has(plus)) - Number(down.current.has(minus));
   return <NativeCabinet<Depot> {...props} source={source} medals={medals}
-    stats={g => ({ wave: g.wave(), zombies: g.down(), best_chain: g.best(), bosses: g.defeated(), interrupts: g.interrupts(), fan_kills: g.swept() })}
+    stats={g => ({ kit: props.kit ?? 0, wave: g.wave(), zombies: g.down(), best_chain: g.best(), bosses: g.defeated(), interrupts: g.interrupts(), fan_kills: g.swept() })}
     summary={g => `Wave ${g.wave()} · ${g.down()} down · Best chain ${g.best()} · ${g.defeated()} bosses`}
     active={g => ready && !g.shop() && (!!g.playing() || down.current.size > 0)}
     keys={keys}
     controls={(g, key) => {
       if (!ready) return;
       if (g.shop()) {
-        if (key.startsWith("Digit")) g.upgrade(Number(key.slice(-1)));
+        if (key.startsWith("Digit")) chooseStop(g, Number(key.slice(-1)));
         return;
       }
       down.current.add(key);
@@ -229,9 +248,18 @@ export default function DeadEndDepot(props: ArcadeGameProps) {
               {charged ? "PULSE · E" : `PULSE ${g.energy()}/${g.required()}`}
             </button>
           </div>
-          {!!g.shop() && <PerkStop game={g} choose={slot => act(() => g.upgrade(slot))} />}
+          {!!g.dodgeDirection() && <button onClick={() => act(() => g.dodge())}
+            className="absolute bottom-[21%] left-1/2 -translate-x-1/2 rounded-full bg-[#ffcd68] px-4 py-3 text-sm font-bold text-foreground">
+            {g.dodgeDirection() < 0 ? "← Dodge" : "Dodge →"}
+          </button>}
+          {!!g.shop() && <PerkStop game={g} choose={slot => act(() => chooseStop(g, slot))} />}
         </>}
       </div>;
     }}
   </NativeCabinet>;
+}
+
+function chooseStop(game: Depot, slot: number) {
+  if (game.atJunction()) game.route(slot);
+  else game.upgrade(slot);
 }

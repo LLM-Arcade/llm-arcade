@@ -37,6 +37,15 @@ test("depot: unlimited waves, charged pulse, upgrade gate, all medals and a term
         g.upgrade(0);
         assert.equal(g.shop(), 1);
         g.upgrade(g.strength() < 5 ? 1 : g.speed() < 6 ? 2 : 3);
+        assert.equal(g.atJunction(), Number(wave % 3 === 0));
+        if (g.atJunction()) {
+          g.route(0);
+          g.upgrade(3);
+          g.tick(.1, 1, 0, 0);
+          assert.equal(g.time(), time);
+          assert.equal(g.wave(), wave);
+          g.route(1);
+        }
         assert.equal(g.wave(), wave + 1);
         assert.equal(g.left(), 10 + 4 * g.wave());
         assert.equal(g.district(), Math.floor(wave / 3) % 3);
@@ -61,7 +70,7 @@ test("depot: unlimited waves, charged pulse, upgrade gate, all medals and a term
     assert.equal(g.down(), 630);
     assert.equal(g.defeated(), 5);
     assert.equal(g.medals(), 31);
-    assert.deepEqual([...kinds].sort(), [1, 2, 3, 4]);
+    assert.deepEqual([...kinds].sort(), [1, 2, 3, 4, 5, 6]);
     assert.equal(g.result(), 0, "no victory screen after wave 15");
     assert.ok(g.score() > 0 && g.score() <= 99999999);
   }
@@ -146,6 +155,60 @@ test("depot: fan, special ranks, bell interruptions and replay reset", () => {
   }
 });
 
+test("depot: kits reset, forks change guardians and missed warnings have distinct costs", () => {
+  const g = load("dead-end-depot");
+  for (const route of [1, 2]) {
+    for (const counter of [true, false]) {
+      g.init(29, route);
+      assert.equal(g.rank(5), Number(route === 1));
+      assert.equal(g.rank(4), Number(route === 2));
+      g.viewport(1.9);
+      g.route(route);
+      assert.equal(g.district(), 0);
+      for (let wave = 1; wave <= 5; ++wave) {
+        g.trigger(1);
+        for (let i = 0; i < 2400 && !g.shop(); ++i) {
+          aimNearest(g, 1.9);
+          g.tick(1 / 60, 0, 0, 0);
+        }
+        assert.equal(g.shop(), 1);
+        g.upgrade(1);
+        if (wave === 3) {
+          assert.equal(g.nextDistrict(route), route === 1 ? 1 : 3);
+          g.route(route);
+          assert.equal(g.district(), route === 1 ? 1 : 3);
+        }
+      }
+      assert.equal(g.wave(), 6);
+      assert.equal(g.kind(0), route === 1 ? 5 : 6);
+      for (let frame = 0; frame < 90; frame++) g.tick(1 / 60, 0, 0, 0);
+      assert.ok(g.warning() > 0);
+      const left = g.left(), stops = g.interrupts();
+      if (counter && route === 1) {
+        assert.equal(g.dodgeDirection(), -1);
+        g.dodge();
+        assert.equal(g.dodgeDirection(), 0);
+      } else if (counter) {
+        g.swap();
+        g.aim(.5, .25);
+        g.trigger(1);
+        g.trigger(0);
+      }
+      // Ordinary runners may also land hits during the countdown. Isolate
+      // the warning's own damage on the frame it resolves.
+      for (let frame = 0; frame < 180 && g.warning() > .02; frame++) g.tick(1 / 60, 0, 0, 0);
+      const health = g.hp();
+      if (g.warning()) g.tick(.03, 0, 0, 0);
+      assert.equal(g.interrupts(), stops + Number(counter));
+      assert.equal(g.left(), left + (!counter && route === 2 ? 4 : 0));
+      assert.equal(g.hp(), health - (!counter && route === 1 ? 30 : 0));
+    }
+  }
+  g.init(29);
+  assert.equal(g.rank(5) + g.rank(4), 0);
+  assert.equal(g.district(), 0);
+});
+
 function ride(g, dt, choice, crashRows = []) {
   g.steer(1);
   const stops = [];
@@ -159,10 +222,13 @@ function ride(g, dt, choice, crashRows = []) {
       g.tick(.1);
       assert.equal(g.travelled(), distance);
       assert.equal(g.atStation(), 1);
-      g.route(choice);
-      assert.equal(g.district(), stops.length);
-      assert.equal(g.fast(), Number(choice === 2));
-      assert.equal(g.protectedCart(), Number(choice === 1));
+      const line = Array.isArray(choice) ? choice[stops.length - 1] : choice;
+      const next = stops.length + (line === 2 ? 2 : 0);
+      assert.equal(g.nextDistrict(line), next);
+      g.route(line);
+      assert.equal(g.district(), next);
+      assert.equal(g.fast(), Number(line === 2));
+      assert.equal(g.protectedCart(), Number(line === 1));
     }
     const row = g.row();
     const lanes = [0, 1, 2];
@@ -204,6 +270,26 @@ test("cinder: local and express routes, seals, jump cues, idle losses and replay
     assert.equal(g.lives(), 0);
     assert.ok(g.travelled() < g.total());
   }
+});
+
+test("cinder: a starting shield, mixed lines and the Postmaster maximum stay within the manifest", () => {
+  const g = load("cinder-run");
+  g.init(17, 1);
+  assert.equal(g.protectedCart(), 1);
+  assert.deepEqual(ride(g, .02, [1, 2], [4, 5]), [400, 800]);
+  assert.equal(g.saves(), 1);
+  assert.equal(g.lives(), 2);
+  assert.equal(g.district(), 4);
+  g.init(17, 2);
+  assert.equal(g.protectedCart(), 0);
+  assert.equal(g.sealPoints(), 275);
+  ride(g, .02, 2);
+  assert.equal(g.score(), 19680);
+  g.init(17);
+  assert.equal(g.sealPoints(), 175);
+  ride(g, .02, [2, 1]);
+  assert.equal(g.district(), 2);
+  assert.equal(g.expressCount(), 1);
 });
 
 test("cinder: a shield lasts one hit, including on a checkpoint or the finish", () => {

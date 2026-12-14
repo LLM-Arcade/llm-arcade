@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { districts } from "./districts";
 
-const scenery = ["track", "depot", "signal", "tower", "shade", "foundry", "trestle", "pine"];
+const scenery = ["track", "depot", "signal", "tower", "shade", "foundry", "trestle", "pine", "windmill", "basalt"];
 const limit = 256;
 
 // Shared miniature set. Box parts are in metres; the illustrated facades
@@ -99,7 +99,7 @@ export class Yard {
     }
     this.camera.position.set(x, eye, 0);
     this.scene.fog!.color.setHex(districts[district].fog);
-    this.block(["#97613f", "#555837", "#542f23"][district], 0, -.12, 41, 164, .2, 90);
+    this.block(districts[district].ground, 0, -.12, 41, 164, .2, 90);
     this.textures.get("track")!.offset.y = distance / 5.6;
     for (const lane of [-2.8, 0, 2.8]) {
       this.decal("track", lane, 0, 42, 2.8, 89.6, 0, 0, -Math.PI / 2);
@@ -113,6 +113,10 @@ export class Yard {
     const offset = distance % 48;
     for (let i = -1; i <= 2; ++i) {
       const start = 48 * i - offset;
+      if (district === 3 || district === 4) {
+        this.pass(start, district === 4);
+        continue;
+      }
       if (district === 1) {
         this.woods(start);
         continue;
@@ -132,6 +136,25 @@ export class Yard {
         if (z < 0 || z > 68) continue;
         this.decal("signal", -5.55, 3.45, z, 1.85, 6.25);
         this.decal("signal", 5.55, 3.45, z + 2.6, 1.85, 6.25);
+      }
+    }
+  }
+
+  private pass(start: number, ember: boolean) {
+    for (const side of [-1, 1]) {
+      const z = start + (side === 1 ? 12 : 2);
+      for (const step of [0, 12, 24, 36]) {
+        const depth = z + step;
+        if (depth < -2 || depth > 68) continue;
+        if (ember) {
+          const height = step % 24 ? 11 : 7;
+          this.decal("basalt", side * 9, height / 2, depth, 8, height);
+          this.block("#e95421", side * 5.5, .38, depth, 1, .1, 12);
+        } else {
+          if (step % 24) this.decal("windmill", side * 9.2, 6, depth, 8.5, 12);
+          this.block("#61422b", side * 5.1, .86, depth, .24, 1.72, .24);
+          this.block("#fff0b2", side * 5.1, 1.35, depth, .27, .44, .27);
+        }
       }
     }
   }

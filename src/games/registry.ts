@@ -6,6 +6,8 @@ import type { ArcadeScorePayload } from "@/lib/arcade-sdk";
 export interface ArcadeGameProps {
   onScore: (payload: ArcadeScorePayload) => void;
   onAchievement: (id: string) => void;
+  /** Starting kit, snapshotted before a rail run. Practice uses the default. */
+  kit?: number;
 }
 
 // Track-A games register here keyed by slug.

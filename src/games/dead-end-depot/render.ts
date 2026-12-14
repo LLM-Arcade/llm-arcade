@@ -1,14 +1,17 @@
 import type { Yard } from "../rail-yard/yard";
 import type { Depot } from "./DeadEndDepot";
 
-// Low-poly station crew. The same joint rig wears four different
+// Low-poly station crew. The same joint rig wears six different
 // uniforms; positions below are local to the feet, not screen pixels.
 const uniforms = [
   { sleeve: "#97502a", cuffs: "#572f21", pants: "#41352a", skin: "#869450" },
   { sleeve: "#d74319", cuffs: "#762b1b", pants: "#493022", skin: "#bf9b46" },
   { sleeve: "#36392c", cuffs: "#bf8438", pants: "#28251e", skin: "#667741" },
   { sleeve: "#82291e", cuffs: "#eda035", pants: "#371f1b", skin: "#91502b" },
+  { sleeve: "#44472a", cuffs: "#ffe885", pants: "#28261a", skin: "#919951" },
+  { sleeve: "#35231e", cuffs: "#f45525", pants: "#30241c", skin: "#bd5022" },
 ];
+const faces = ["face", "face", "face", "keeper", "switchjack", "stoker"];
 
 function zombie(yard: Yard, game: Depot, index: number, kind: number) {
   const dying = kind < 0;
@@ -44,8 +47,19 @@ function zombie(yard: Yard, game: Depot, index: number, kind: number) {
   yard.block(sleeve, x, (1.15 + bob) * size, z, .77 * size, .83 * size, .48 * size);
   yard.decal("coat", x, (1.15 + bob) * size, z - .245 * size, .77 * size, .83 * size);
   yard.block("#536139", headX, headY, headZ, .78 * size, .77 * size, .67 * size, 0, 0, tilt);
-  yard.decal(type === 4 ? "keeper" : "face", headX, headY, headZ - .34 * size, .78 * size, .77 * size, 0, tilt);
-  if (type === 4) {
+  yard.decal(faces[type - 1], headX, headY, headZ - .34 * size, .78 * size, .77 * size, 0, tilt);
+  if (type === 5) {
+    yard.block("#30281c", headX, headY + .34 * size, headZ, 1.34 * size, .09 * size, .99 * size);
+    yard.block("#62612e", headX, headY + .47 * size, headZ, .71 * size, .22 * size, .65 * size);
+    yard.block("#ffc944", x, (1.15 + bob) * size, z - .31 * size, .16 * size, size, .09 * size, 0, 0, -.69);
+  } else if (type === 6) {
+    for (const side of [-1, 1]) {
+      const stackX = headX + side * .53 * size;
+      yard.block("#39231e", stackX, headY + .12 * size, headZ + .22 * size, .24 * size, .94 * size, .25 * size);
+      yard.block("#f87523", stackX, headY + .51 * size, headZ + .22 * size, .28 * size, .1 * size, .29 * size);
+    }
+    yard.block(game.warning() ? "#fff486" : "#fe6025", x, (1.1 + bob) * size, z - .32 * size, .55 * size, .32 * size, .13 * size);
+  } else if (type === 4) {
     const ringing = game.warning() > 0;
     yard.block("#3a251c", headX, headY + .45 * size, headZ, 1.06 * size, .2 * size, .82 * size);
     for (const side of [-1, 1]) {

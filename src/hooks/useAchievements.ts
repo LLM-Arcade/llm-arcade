@@ -74,6 +74,7 @@ export const useUnlockAchievement = (gameId: string) => {
       if (intent.playerId === user?.id && intent.gameId === gameId) showAchievementToast(result.name ?? "Achievement", result.xp ?? 0);
       queryClient.invalidateQueries({ queryKey: ["game-achievements", intent.gameId] });
       queryClient.invalidateQueries({ queryKey: ["my-unlocks", intent.gameId] });
+      queryClient.invalidateQueries({ queryKey: ["rail-loadout", intent.gameId, intent.playerId] });
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["activity"] });
     },
