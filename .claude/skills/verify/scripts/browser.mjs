@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch } from './cdp.mjs';
-import { RECEIPT_SCHEMA } from './receipt.mjs';
+import { RECEIPT_SCHEMA, classifyBlocked } from './receipt.mjs';
 
 const [side, base, keyFile, chrome, evidence, devUrl] = process.argv.slice(2);
 const key = JSON.parse(readFileSync(keyFile, 'utf8'));
@@ -670,11 +670,11 @@ const blockedRequests = new Set(tab.log.blocked.map((b) => b.networkId).filter(B
   }
   report('D2', !bad.length, 'no Google Fonts request, every font a woff2 from this origin', [...new Set(bad)]);
 }
-// Every blocked write lands in one of the two lists, whatever phase it came from.
-const d11Blocked = tab.log.blocked.filter((b) => b.phase === 'play').map((b) => b.text);
-const unexpected = tab.log.blocked.filter((b) => b.phase !== 'play').map((b) => b.text);
+const guard = classifyBlocked(tab.log.blocked, key);
+const { blockedGuestStartup, blockedDuringD11: d11Blocked, unexpectedWrites: unexpected } = guard;
 writeFileSync(join(evidence, `browser-${side}.json`), JSON.stringify({ schema: RECEIPT_SCHEMA, side, base, chrome: tab.product,
-  finished: new Date().toISOString(), results, text, blockedDuringD11: d11Blocked, unexpectedWrites: unexpected }, null, 1));
+  finished: new Date().toISOString(), results, text, ...guard }, null, 1));
+if (blockedGuestStartup.length) console.log(`        guard blocked ${blockedGuestStartup.length} guest startup request(s) on ${side}`);
 if (unexpected.length) console.log(`FAIL    GUARD ${side} blocked writes while browsing: ${[...new Set(unexpected)].join(', ')}`);
 if (d11Blocked.length) console.log(`        guard failed ${d11Blocked.length} write(s) during D11's PLAY click: ${[...new Set(d11Blocked)].join(', ')}`);
 const failed = results.filter((r) => r.status === 'invariant' && r.verdict === 'FAIL').length + (unexpected.length ? 1 : 0);

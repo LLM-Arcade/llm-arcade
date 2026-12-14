@@ -14,16 +14,18 @@ logs in, or uploads. The tab allows GET, HEAD and OPTIONS. POST is restricted to
 Worker community selects and named read RPCs on the tested origin(s), plus legacy
 Supabase `get_*` RPCs. Other writes are blocked before they leave the tab. D11 is
 the one row that presses PLAY. Writes in its play phase go to `blockedDuringD11`.
-All others, **including automatic guest creation on page load**, go to
-`unexpectedWrites` and fail GUARD. Use fresh schema-2 receipts from both sides;
-schema 1 did not guard Worker writes. Do not run a live check without approval.
+Only if the `origin/dev` key explicitly names the blocked guest startup,
+the exact same-origin `POST /api/auth/guest` with JSON `{}` during load goes
+to `blockedGuestStartup`. It is never sent. All other blocked requests go to
+`unexpectedWrites` and fail GUARD. Use fresh schema-3 receipts from both sides.
+Do not run a live check without approval.
 
 The skill runs on two hosts, because each reaches something the other cannot:
 
 | Half | Host | Why |
 |---|---|---|
 | Live, `scripts/live.sh` | Any host that reaches `https://www.llmarcade.fun`, with Node 22 or later and Chrome or Chromium. It installs nothing | The Daytona sandbox resets TLS to `www.llmarcade.fun` and most other sites. It reaches GitHub, npmjs.com, Google Fonts and Supabase (checked 2026-11-02) |
-| Build, `scripts/run-all.sh` | The build sandbox: Node 22, pnpm 10 and Chromium. 2 vCPU and 2 GiB worked on 2026-11-02, with memory near the limit while vite dev, vite preview and Chromium all ran | `pnpm install` and `pnpm run ci` need a writable checkout |
+| Build, `scripts/run-all.sh` | Node 24, pnpm 12 and Chromium. Both Vite servers use disposable local Worker databases | Frozen installs, the Worker build and `pnpm run ci` need a writable checkout |
 
 The build host's browser must also reach every third-party origin the pages load, or A8 fails
 on the build side with `net::ERR_CONNECTION_RESET`. On 2026-11-02 that origin was
@@ -47,13 +49,13 @@ The summary ends with these lines:
   rows against the key, takes each row's status from the key, rejects a verdict the row cannot have
   (`WARN` outside A7, `CHANGED` outside A11, `KNOWN` for a row the key does not list, anything
   else unknown), requires a browser receipt to carry the rendered text of every Pages route and
-  missing state and both guard lists, and accepts `browser-live.json` only when it was made against
+  missing state and all three guard lists, and accepts `browser-live.json` only when it was made against
   `https://www.llmarcade.fun`. A rejected file contributes no results.
 - `PASS|FAIL COVER`: every key row has a result on every side it applies to, and every H row
   says `HUMAN`. A10, A11 and D12 have one result, on the build side. Every other row needs a
   build result and a live result. A result on one side never covers the other.
 - `PASS|FAIL INVARIANTS failed_build=N failed_live=N`: invariant rows that failed, per side.
-- `PASS|FAIL GUARD`: whether the tab tried a write outside D11.
+- `PASS|FAIL GUARD`: whether the tab attempted an unexpected write.
 - `TARGETS targets_failed_build=N targets_failed_live=N build:[...] live:[...]`.
 - `VERIFY_RESULT=pass|fail ...`. `pass` means KEY, RECEIPT, every invariant on both sides, COVER and
   GUARD passed. Targets and CHANGED do not change it. A PR that claims a target row must show
@@ -65,13 +67,12 @@ A missing key, browser, live run, or a live run older than 6 hours is FAIL. Noth
 
 ### 1. The build sandbox, once
 
-Any Linux host with Node 22, pnpm 10 (corepack), git, curl and Chromium. On Daytona, this
-image works (2 vCPU, 2 GiB, 10 GiB disk):
+Use a Linux host with Node 24, pnpm 12 (corepack), git, curl and Chromium:
 
 ```dockerfile
-FROM node:22-bookworm
+FROM node:24-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-dejavu-core git ca-certificates
-RUN corepack enable && corepack prepare pnpm@10 --activate
+RUN corepack enable && corepack prepare pnpm@12.26.0 --activate
 ```
 
 Check out the branch under test with `origin` pointing at GitHub, so `git fetch origin dev`
@@ -85,13 +86,13 @@ Jeff approved his Windows laptop as a host for this skill's verify runs on 2026-
 exception to server-first coding. It covers verify runs only: `pnpm install` and the build
 inside the llm-arcade checkout, then the browser rows. Both halves can run there.
 
-- Git for Windows' Git Bash, Node 22 or later, Google Chrome at its default path (or `CHROME`
+- Git for Windows' Git Bash, Node 24, Google Chrome at its default path (or `CHROME`
   set). `run-all.sh` finds `taskkill` instead of `setsid` and stops each server's whole Windows
   process tree.
 - pnpm's major version must match the one `.github/workflows/ci.yml` pins. `run-all.sh` fails
   its preflight otherwise. Without changing the global pnpm, put a run-local folder first on
-  `PATH` holding a `pnpm` script that runs `exec corepack pnpm@10 "$@"` and a `pnpm.cmd` that
-  runs `corepack pnpm@10 %*`, both with `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
+  `PATH` holding a `pnpm` script that runs `exec corepack pnpm@12.26.0 "$@"` and a `pnpm.cmd` that
+  runs `corepack pnpm@12.26.0 %*`, both with `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
 - Clone with `core.autocrlf false`, so the files the build and D12 read are the repo's bytes.
 - `summary.txt` records the Node and pnpm versions on its `TOOLS` line.
 
@@ -101,7 +102,7 @@ On a host that reaches production, with the key exactly as `origin/dev` has it:
 
 ```bash
 git -C REPO show origin/dev:.claude/skills/verify/acceptance.md > /tmp/key.md
-# or: gh api 'repos/Jeff-Kazzee/jolly-bear-cheer/contents/.claude/skills/verify/acceptance.md?ref=dev' --jq .content | base64 -d > /tmp/key.md
+# or: gh api 'repos/LLM-Arcade/llm-arcade/contents/.claude/skills/verify/acceptance.md?ref=dev' --jq .content | base64 -d > /tmp/key.md
 bash .claude/skills/verify/scripts/live.sh /tmp/arcade-live /tmp/key.md [CHROME]
 # LIVE_RESULT=done browser_exit=0 out /tmp/arcade-live
 ```
@@ -123,7 +124,8 @@ bash .claude/skills/verify/scripts/run-all.sh /root/arcade-live /root/repo
 ```
 
 `run-all.sh` does, in order: preflight, KEY, RECEIPT, A10 (removing any old `dist`, then
-`pnpm install --frozen-lockfile` and `pnpm run ci`), D12, `vite preview` on port 4420 serving the `dist` that ci built, `vite` dev on
+`pnpm install --frozen-lockfile` and `pnpm run ci`), D12, frozen Worker install and build,
+`vite preview` on port 4420 serving the `dist` that ci built, `vite` dev on
 port 4431 for the `/dev/<slug>` screenshots, `browser.mjs build`, `parity.mjs` (A11),
 `cover.mjs`, and cleanup. It took 4 minutes on 2 vCPU and 2 GiB on 2026-11-02. It sets
 `NODE_OPTIONS=--max-old-space-size=1536` unless you set it.
@@ -134,7 +136,7 @@ To look at one thing again after a run:
 
 ```bash
 H=.claude/skills/verify/scripts; E=EVIDENCE_DIR
-pnpm exec vite preview --host 127.0.0.1 --port 4420 --strictPort &
+node cloudflare-backend/scripts/dev.mjs --verify-preview &
 node $H/browser.mjs build http://127.0.0.1:4420 $E/key.json /usr/bin/chromium $E [http://127.0.0.1:4431]
 node $H/parity.mjs $E/key.json $E
 node $H/cover.mjs $E/key.json $E

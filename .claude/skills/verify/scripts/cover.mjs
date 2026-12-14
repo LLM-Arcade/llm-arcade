@@ -33,7 +33,7 @@ console.log(missing.length ? `FAIL    COVER no result: ${missing.join(' ')}` : '
 const failedInvariants = (side) => results.filter((r) => r.side === side && r.status === 'invariant' && r.verdict === 'FAIL').map((r) => r.id);
 const [ib, il] = [failedInvariants('build'), failedInvariants('live')];
 console.log(`${ib.length || il.length ? 'FAIL' : 'PASS'}    INVARIANTS failed_build=${ib.length} failed_live=${il.length} build:[${ib.join(' ')}] live:[${il.join(' ')}]`);
-console.log(writes.length ? `FAIL    GUARD blocked writes: ${[...new Set(writes)].join(', ')}` : 'PASS    GUARD no write was attempted outside D11');
+console.log(writes.length ? `FAIL    GUARD blocked writes: ${[...new Set(writes)].join(', ')}` : 'PASS    GUARD no unexpected writes');
 const build = failedTargets('build');
 const live = failedTargets('live');
 console.log(`TARGETS targets_failed_build=${build.length} targets_failed_live=${live.length} build:[${build.join(' ')}] live:[${live.join(' ')}]`);

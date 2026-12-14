@@ -21,8 +21,12 @@ function report(id, ok, name, details) {
   const bad = [];
   if (installExit !== '0') bad.push(`pnpm install --frozen-lockfile exit ${installExit}`);
   if (ciExit !== '0') bad.push(`pnpm run ci exit ${ciExit}, see ci.log`);
+  // pnpm 12 prints "$ <full command>" instead of the older named script header.
+  const { scripts } = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
+  const lines = new Set(log.split(/\r?\n/));
   for (const part of ['lint', 'typecheck', 'build', 'test:games', 'test:auth']) {
-    if (!new RegExp(`^> \\S+ ${part} `, 'm').test(log)) bad.push(`ci.log shows no "${part}" step`);
+    if (!new RegExp(`^> \\S+ ${part} `, 'm').test(log) &&
+        !(scripts[part] && lines.has(`$ ${scripts[part]}`))) bad.push(`ci.log shows no "${part}" step`);
   }
   const harnesses = [...new Set([...log.matchAll(/node (scripts\/harness\/[\w-]+\.mjs)/g)].map((m) => m[1]))];
   if (!harnesses.length) bad.push('ci.log shows no game harness');

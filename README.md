@@ -111,6 +111,8 @@ pnpm art:budget
 
 Play the affected `/dev/<slug>` and `/game/<slug>` routes with touch and
 keyboard as well. Hosted checks require separate approval. The read-only
-`.claude/skills/verify` browser guard blocks and reports automatic guest
-creation as an unexpected write. It does not replace a guest playtest.
-Use new schema-2 receipts; the old guard covered only Supabase.
+`.claude/skills/verify` browser guard always blocks guest creation. Only a
+reviewed `origin/dev` key can classify the exact `{}` startup request
+separately from unexpected writes. Use schema-3 receipts. Verification
+servers use local Miniflare, never hosted D1. This does not replace an
+authorized guest playtest on the matching deployment.

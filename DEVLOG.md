@@ -1423,3 +1423,30 @@ until the user signs in on llmarcade.fun in the driven browser.
 - On Windows, `pnpm build:games` left all four hashes unchanged and the
   Git drift check passed. A clean-output build also confirmed all four
   post-link chmod calls. The Linux runner must confirm POSIX modes.
+
+## Preview rollout and guest verification (2026-12-14)
+
+- GitHub run `49314324662` passed both jobs at `0fdbaa8`, including the
+  Linux Wasm rebuild. Vercel reported Ready for that SHA and the matching
+  feature alias. Its browser and API routes require Vercel SSO.
+- Exported the isolated preview D1 and recorded its restore bookmark before
+  applying `rail-loadouts.sql`. Deployed preview Worker version
+  `a131a380-4992-4cb1-8dc0-6730a966e431`, preserving the existing bindings
+  except for the approved feature origin. Before and after upload the
+  module matched SHA-256 `823a1f6ae461b70c19ce22bdb4b6ddd372724c72cad33bea1c4aea75aac0cb8c`.
+  The previous preview version was `5961ce93-18f1-4b7a-ba00-3b31025cc668`.
+  Applied the reviewed `originals.sql` in one preview batch, adding four
+  cabinets and sixteen medals. No production writes.
+- A foreign-origin preview request returned 403. The approved-origin
+  preview API and local Wasm exercised guest creation, a locked-kit rejection,
+  a 1,940-point Cinder Run score, idempotent replay and Bumper retrieval.
+  This is not an authenticated Vercel browser receipt.
+- Prepared the answer key independently on `feature/guest-verification-key`.
+  Schema 3 records the blocked empty guest request separately only if the
+  pinned key opts in. Both verifier servers now use disposable local D1
+  databases. A10 recognizes pnpm 12's exact command lines; removing the
+  build command still fails the check.
+- Local Chrome smoke with the proposed key checked seven headings, five
+  destinations, 18 game links and both 3D practice scenes, with 33 blocked
+  startup requests and no unexpected writes. Live smoke found pre-existing
+  A1/A5 differences and a blocked Clerk probe. No full verifier pass claimed.

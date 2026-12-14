@@ -8,8 +8,19 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-// A v1 live run only intercepted Supabase, not the same-origin Worker.
-export const RECEIPT_SCHEMA = 2;
+// v1 missed Worker writes. v2 did not distinguish blocked guest startup.
+export const RECEIPT_SCHEMA = 3;
+const guestRequest = 'POST /api/auth/guest';
+export function classifyBlocked(events, key) {
+  const blockedGuestStartup = [], blockedDuringD11 = [], unexpectedWrites = [];
+  for (const event of events) {
+    if (event.phase === 'play') blockedDuringD11.push(event.text);
+    else if (event.phase === 'load' && event.guestStartup && key.blockedGuestStartup === true) {
+      blockedGuestStartup.push(guestRequest);
+    } else unexpectedWrites.push(event.text);
+  }
+  return { blockedGuestStartup, blockedDuringD11, unexpectedWrites };
+}
 export const PRODUCTION = 'https://www.llmarcade.fun';
 // A10 and D12 run on the checkout and A11 compares the two sides. Their one result is the build's.
 export const BUILD_ONLY = new Set(['A10', 'A11', 'D12']);
@@ -66,15 +77,19 @@ export function readReceipt(file, key) {
   const writes = json.unexpectedWrites;
   if (name.startsWith('browser-')) {
     // A browser receipt carries the rendered text of every Pages route and missing state, and
-    // both guard lists, even when they are empty.
+    // all three guard lists, even when they are empty.
     if (!text || typeof text !== 'object' || Array.isArray(text) || Object.values(text).some((t) => typeof t !== 'string')) {
       errors.push(`${name} has no rendered text map`);
     } else {
       const absent = [...key.pages.map((p) => p.path), ...key.missing.map((m) => m.path)].filter((p) => !text[p]);
       if (absent.length) errors.push(`${name} has no rendered text for ${absent.join(' ')}`);
     }
-    for (const list of ['unexpectedWrites', 'blockedDuringD11']) {
+    for (const list of ['unexpectedWrites', 'blockedDuringD11', 'blockedGuestStartup']) {
       if (!Array.isArray(json[list]) || json[list].some((w) => typeof w !== 'string')) errors.push(`${name} ${list} is not a list of strings`);
+    }
+    if (Array.isArray(json.blockedGuestStartup) &&
+        json.blockedGuestStartup.some(w => key.blockedGuestStartup !== true || w !== guestRequest)) {
+      errors.push(`${name} reports a guest startup exception not permitted by the key`);
     }
   }
   return { errors, results: errors.length ? [] : results, text, writes: Array.isArray(writes) ? writes : [] };

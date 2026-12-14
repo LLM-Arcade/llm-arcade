@@ -5,7 +5,7 @@ Local setup: `README.md`. Decision history: `DEVLOG.md`.
 
 ## Current state
 
-**Rail-yard 3D games (2026-12-13, local only).** Both cabinets have five
+**Rail-yard 3D games (2026-12-14, preview only).** Both cabinets have five
 districts and achievement-backed starting kits saved to guest/account cards.
 Dead End Depot is an endless first-person zombie shooter. The first boss
 is the Bellkeeper. Later junctions preview the next district and boss
@@ -21,9 +21,9 @@ idempotent `cloudflare-backend/schema/originals.sql` contains all four new
 games and sixteen achievements. Reapplying it refreshes the two 3D games'
 descriptions and controls only for matching built-in rows. See `README.md`
 for the additive `rail-loadouts.sql` → Worker → frontend → `originals.sql`
-order. No hosted data, provider settings or deployments were changed.
+order. The preview D1 now has the same content. Production is unchanged.
 
-**Double feature — local source, not deployed (2026-12-13).** The only API is
+**Double feature — feature preview (2026-12-14).** The only API is
 the Cloudflare Worker with D1, guest cards and optional Clerk accounts. The
 old provider, auth forms, switch and dependency have been removed. Both
 projects pin Vite 8.4.2; the app uses React and React DOM 19.3.1 and React
@@ -36,17 +36,20 @@ Worker catalog. New games use C++20, Wasm and hand-authored static art. See
 `src/games/native/` and `scripts/harness/originals.mjs`. The first two
 games on this host were Canyon Courier and Lantern Grove.
 
-**Next:** Jeff opened [PR #7](https://github.com/LLM-Arcade/llm-arcade/pull/7)
-into `dev` at `9a73de5`. Linux reported only executable-bit changes on
-the four Wasm assets. The build now restores `0644` after linking. Confirm
-the unchanged drift check, full CI and reviews on the updated PR head.
-Preview is behind Vercel SSO and the preview Worker still trusts
-the recovery branch; confirm the exact origin before changing it. Do not
-reinitialize D1. The schema-2 verifier blocks startup guest creation and
-reports it as an unexpected write. Its A2 redirects predate guest cards
-and Clerk. Reconcile separately, without weakening the guard or editing
-the acceptance key in this branch. Verify Vercel's Production Branch
-directly before opening the `dev` → `prod` PR.
+**Release state:** [PR #7](https://github.com/LLM-Arcade/llm-arcade/pull/7)
+passed Linux CI at `0fdbaa8`, including the unchanged Wasm drift check.
+The preview Worker now trusts just the Vercel feature origin. Its deployed
+module matches the tested bundle. A preview API guest saved a score and
+reloaded an unlocked kit; the Vercel UI still needs an SSO-authorized
+playtest. Do not reinitialize D1 or point the preview at production.
+
+**Next:** review the separate `feature/guest-verification-key` proposal
+and rerun CI and reviews on the final game PR head. The game branch does
+not edit the acceptance key. Until the key lands, the verifier continues
+to fail on blocked guest creation. A read-only live smoke also found the
+old home/signup headings, a teaser counted as a game link, and a blocked
+third-party Clerk probe. These are not waived. Verify Vercel's Production
+Branch directly before opening the `dev` → `prod` PR.
 
 ## Historical notes (not current setup instructions)
 

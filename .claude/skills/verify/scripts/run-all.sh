@@ -109,11 +109,15 @@ run() {
 
   # The browser rows on the dist that ci just built.
   if [ ! -f "$REPO/dist/index.html" ]; then echo "FAIL    the build produced no dist, nothing to drive"; echo "VERIFY_RESULT=fail"; return 1; fi
-  if ! serve $PREVIEW_PORT "$EVIDENCE/preview.log" pnpm exec vite preview --host 127.0.0.1 --port $PREVIEW_PORT --strictPort; then
+  # Bare Vite serves the SPA fallback for /api, not the arcade catalog.
+  if ! (cd "$REPO" && pnpm --dir cloudflare-backend install --frozen-lockfile --ignore-scripts && pnpm --dir cloudflare-backend build) > "$EVIDENCE/worker.log" 2>&1; then
+    echo "FAIL    local Worker setup failed, see worker.log"; echo "VERIFY_RESULT=fail"; return 1
+  fi
+  if ! serve $PREVIEW_PORT "$EVIDENCE/preview.log" node cloudflare-backend/scripts/dev.mjs --verify-preview; then
     echo "FAIL    vite preview did not answer on $PREVIEW_PORT, see preview.log"; echo "VERIFY_RESULT=fail"; return 1
   fi
   local dev_url=""
-  if serve $DEV_PORT "$EVIDENCE/dev.log" pnpm exec vite --host 127.0.0.1 --port $DEV_PORT --strictPort; then dev_url="http://127.0.0.1:$DEV_PORT"
+  if serve $DEV_PORT "$EVIDENCE/dev.log" node cloudflare-backend/scripts/dev.mjs --verify-dev; then dev_url="http://127.0.0.1:$DEV_PORT"
   else echo "NOTE    vite dev did not start, H1 has no /dev screenshots, see dev.log"; fi
   CHANGED_CABINETS="$(git -C "$REPO" diff --name-only origin/dev HEAD | sed -nE 's#^src/games/([a-z0-9-]+)/.*#\1#p; s#^public/games/([a-z0-9-]+)\.html$#\1#p' | sort -u | tr '\n' ' ')" \
     node "$HERE/browser.mjs" build "http://127.0.0.1:$PREVIEW_PORT" "$EVIDENCE/key.json" "$CHROME" "$EVIDENCE" $dev_url || status=1

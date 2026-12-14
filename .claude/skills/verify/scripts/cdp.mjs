@@ -31,8 +31,13 @@ export async function guardRequests({ on, send }, origins, blocked) {
     if (isRead(request, origins)) {
       send('Fetch.continueRequest', { requestId }).catch(() => {});
     } else {
-      blocked(request.method, request.url, networkId);
       send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+      // Classification is after the block. Never put a body or headers in a receipt.
+      const guestStartup = request.method === 'POST' && request.postData === '{}' &&
+        [...origins].some(origin => request.url === `${origin}/api/auth/guest`) &&
+        Object.entries(request.headers ?? {}).some(([k, v]) =>
+          k.toLowerCase() === 'content-type' && v.split(';')[0].trim() === 'application/json');
+      blocked(request.method, request.url, networkId, guestStartup);
     }
   });
   await send('Network.setBypassServiceWorker', { bypass: true });
@@ -121,8 +126,9 @@ export async function launch(chrome, origins) {
     on('Network.requestWillBeSent', (p) => log.requests.push(stamp({ url: p.request.url, type: p.type, document: p.documentURL })));
     on('Network.responseReceived', (p) => log.responses.push(stamp({ url: p.response.url, status: p.response.status, type: p.type })));
     for (const d of ['Page', 'Runtime', 'Log', 'Network']) await send(`${d}.enable`);
-    await guardRequests({ on, send }, origins, (method, url, networkId) => {
-      log.blocked.push(stamp({ text: `${method} ${url.split('?')[0]}`, networkId }));
+    await guardRequests({ on, send }, origins, (method, url, networkId, guestStartup) => {
+      log.blocked.push(stamp({ text: `${method} ${url.split('?')[0]}`, networkId,
+        guestStartup: guestStartup && new URL(state.at).origin === new URL(url).origin }));
     });
     // The two halves run on different hosts. A fixed zone and locale keep "5 days ago" and
     // "4,500" the same on both, so A11 compares the site and not the host clock.
