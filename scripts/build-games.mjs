@@ -1,7 +1,7 @@
 // Zig 0.14.1 supplies Clang and wasm-ld on all supported developer platforms.
 // No Emscripten runtime, SDK sysroot or generated JavaScript needed.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, existsSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, readdirSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -17,6 +17,8 @@ try {
       `${base}.cpp`, "-o", object], { stdio: "inherit" });
     execFileSync(zig, ["wasm-ld", "--no-entry", "--export-dynamic", "--strip-all",
       object, "-o", `${base}.wasm`], { stdio: "inherit" });
+    // wasm-ld sets executable bits on Unix, but these are browser assets.
+    chmodSync(`${base}.wasm`, 0o644);
     console.log(`Built ${base}.wasm`);
   }
 } finally {

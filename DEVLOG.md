@@ -1413,3 +1413,13 @@ until the user signs in on llmarcade.fun in the driven browser.
 - Read-only preflight: Vercel reported Ready but redirected to SSO. Preview
   and production use separate D1s with no new game/medal collisions. No
   Worker or D1 changes, no merges.
+
+## Reproducible Wasm permissions (2026-12-14)
+
+- The log for GitHub job `151724848833` showed that all four links
+  succeeded. Only file modes changed from `100644` to `100755`. Set each
+  browser asset to `0644` after `wasm-ld` rather than ignoring mode changes
+  in Git or weakening the CI diff.
+- On Windows, `pnpm build:games` left all four hashes unchanged and the
+  Git drift check passed. A clean-output build also confirmed all four
+  post-link chmod calls. The Linux runner must confirm POSIX modes.

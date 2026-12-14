@@ -37,9 +37,10 @@ Worker catalog. New games use C++20, Wasm and hand-authored static art. See
 games on this host were Canyon Courier and Lantern Grove.
 
 **Next:** Jeff opened [PR #7](https://github.com/LLM-Arcade/llm-arcade/pull/7)
-into `dev` at `9a73de5`. Its Linux Wasm step failed. Get the failed step
-log from the signed-in host, fix it and repeat review and checks on the
-final SHA. Preview is behind Vercel SSO and the preview Worker still trusts
+into `dev` at `9a73de5`. Linux reported only executable-bit changes on
+the four Wasm assets. The build now restores `0644` after linking. Confirm
+the unchanged drift check, full CI and reviews on the updated PR head.
+Preview is behind Vercel SSO and the preview Worker still trusts
 the recovery branch; confirm the exact origin before changing it. Do not
 reinitialize D1. The schema-2 verifier blocks startup guest creation and
 reports it as an unexpected write. Its A2 redirects predate guest cards
