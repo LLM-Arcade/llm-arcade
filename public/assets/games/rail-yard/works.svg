@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="520" viewBox="0 0 1800 520">
+  <defs>
+    <g id="stacks">
+      <path fill="#5d3328" d="M0 260 10 30h17l5 230h45L86 0h15l8 260h17l8-184h19l7 184zm171 0 8-158h17l6 158z"/>
+      <path fill="#cf5540" d="m10 49 16-1v11H9zM86 20h15v15H86zm48 72h19v11h-19zm45 20h17v8h-17z"/>
+    </g>
+    <path id="ember" fill="#ffcb62" d="m0 4 3-5 6-1-5 5z"/>
+  </defs>
+  <path fill="#43231d" d="M0 0h1800v520H0z"/>
+  <path fill="#71302a" d="M0 100h376l244-46 192 29 126-24 285 25 117-51 238 35L1800 4v516H0z"/>
+  <circle fill="#c74222" cx="962" cy="235" r="164"/>
+  <circle fill="#ef722d" cx="962" cy="235" r="126"/>
+  <path fill="#9d3324" d="M0 151q317 70 478 18l154-69 258 62-130 9-117 57 196-3 112 51 137-12 164-54 180 13 200-78 168-75v450H0z"/>
+  <path fill="#e55120" d="M0 384 224 284l164 40 233-89 241 78 158-20 238-27 367 21 175-98v331H0z"/>
+  <g>
+    <use href="#stacks" transform="translate(293 55) scale(1.48)"/>
+    <use href="#stacks" transform="translate(560 169) scale(.82)"/>
+    <use href="#stacks" transform="translate(823 192) scale(1.1)"/>
+    <use href="#stacks" transform="translate(1092 124) scale(1.34)"/>
+    <use href="#stacks" transform="translate(1306 41) scale(1.5)"/>
+  </g>
+  <path fill="#392420" d="M0 248h567v23l92-42v65l102-52v99h121v38h135l65-56 116 16v-81h143v-13l98-49v50l94-50v64h171l96-49v309H0z"/>
+  <g fill="none" stroke="#2c201b" stroke-width="12">
+    <path d="M274 0Q649 402 1117 319 1591 226 1686 0M23 234Q682 425 1001 384t713-172"/>
+    <path d="M516 52q141 146 377 139m264-51q76-47 355-107" stroke-width="5"/>
+  </g>
+  <path fill="#ffa338" d="M675 320h25v32h-25zm39 0h25v32h-25zm39 0h25v32h-25zm323 39h22v30h-22zm34 0h22v30h-22zm36 0h22v30h-22zm78-69h68v25h-68z"/>
+  <path fill="#231e19" d="m0 351 501-12 140 50 124-29 63 49 152 12 105-25 65 7 121-33 437-51 92-25v226H0z"/>
+  <use href="#ember" x="852" y="76"/><use href="#ember" x="1013" y="171"/><use href="#ember" x="973" y="146"/>
+  <use href="#ember" x="733" y="206"/><use href="#ember" x="699" y="173"/><use href="#ember" x="943" y="299"/>
+  <use href="#ember" x="1239" y="68"/><use href="#ember" x="905" y="47"/><use href="#ember" x="830" y="236"/>
+</svg>

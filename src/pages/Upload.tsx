@@ -1,11 +1,10 @@
-import { isCloudflareBackend } from "@/lib/backend-config";
 // /upload — 3-step wizard (spec §4.6): metadata + manifest → files →
 // test flight in the production sandbox. Submissions land in the admin
 // review queue as `pending`.
 
 import { useMemo, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
-import { supabase } from "@/lib/legacy-supabase";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import { useAuth } from "@/contexts/AuthContext";
 import { authCta } from "@/lib/known-player";
 import SiteHeader from "@/components/layout/SiteHeader";
@@ -171,8 +170,8 @@ const Upload = () => {
     setSlugChecking(true);
     try {
       const [{ data: existingGame }, { data: pendingSub }] = await Promise.all([
-        supabase.from("games").select("id").eq("slug", meta.slug).maybeSingle(),
-        supabase
+        cloudflareCommunity.from("games").select("id").eq("slug", meta.slug).maybeSingle(),
+        cloudflareCommunity
           .from("game_submissions")
           .select("id")
           .eq("slug", meta.slug)
@@ -266,7 +265,7 @@ const Upload = () => {
                 </Link>
                 .
               </p>
-              {isCloudflareBackend && <p className="mt-3 max-w-xl text-sm text-muted-foreground">Uploaded files are public, including files awaiting review. Use original files you intend to share. Free storage has a shared 400 MB payload allowance, with up to 12 files per verified account per day; no paid overages are enabled.</p>}
+              <p className="mt-3 max-w-xl text-sm text-muted-foreground">Uploaded files are public, including files awaiting review. Use original files you intend to share. Free storage has a shared 400 MB payload allowance, with up to 12 files per verified account per day; no paid overages are enabled.</p>
             </div>
 
             {/* Progress dots */}

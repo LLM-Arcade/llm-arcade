@@ -1,37 +1,29 @@
-import ArcadeImage from "@/components/arcade/ArcadeImage";
 import { Link } from "react-router-dom";
 import { Play } from "lucide-react";
+import ArcadeImage from "./ArcadeImage";
 import { gameArt, type Game } from "@/hooks/useGames";
 
-const GameTile = ({ game, index }: { game: Game; index: number }) => (
-  <Link
-    to={`/game/${game.slug}`}
-    className="group fade-up relative overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-foreground/10 transition-all duration-150 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    style={{ animationDelay: `${Math.min(index, 11) * 50}ms` }}
-  >
-    <ArcadeImage
-      src={gameArt(game)}
-      alt={game.title}
-      loading="lazy"
-      className="aspect-square w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-    />
-    {game.status === "published" ? (
-      <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 font-mono text-[10px] font-medium tracking-widest text-primary-foreground shadow-sm">
-        <Play className="h-3 w-3 fill-current" />
-        PLAY
-      </span>
-    ) : (
-      <span className="absolute right-3 top-3 rounded-full bg-mustard px-2.5 py-1 font-mono text-[10px] font-medium tracking-widest text-foreground shadow-sm">
-        SOON
-      </span>
-    )}
-    <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-xl bg-card/95 px-3.5 py-2.5 shadow-sm">
-      <span className="truncate font-display text-sm font-bold">{game.title}</span>
-      <span className="shrink-0 font-mono text-[10px] tracking-widest text-muted-foreground">
-        {game.era.toUpperCase()}
-      </span>
-    </div>
-  </Link>
-);
-
-export default GameTile;
+export default function GameTile({ game }: { game: Game }) {
+  const playable = game.status === "published";
+  const fresh = game.id.startsWith("original:");
+  return (
+    <Link to={`/game/${game.slug}`} className="group min-w-0 rounded-2xl outline-offset-4 focus-visible:outline-terra">
+      <div className="relative aspect-[1.24] overflow-hidden rounded-2xl bg-secondary shadow-sm ring-1 ring-foreground/10">
+        <ArcadeImage src={gameArt(game)} alt="" loading="lazy"
+          className="size-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
+        {(!playable || fresh) && <span className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider shadow-sm ${playable ? "bg-card text-terra" : "bg-mustard"}`}>
+          {playable ? "NEW" : "SOON"}
+        </span>}
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-1 px-0.5">
+        <div className="min-w-0">
+          <h3 className="font-display text-base font-extrabold leading-tight tracking-tight group-hover:text-terra sm:text-lg">{game.title}</h3>
+          <p className="mt-1 text-xs text-muted-foreground sm:text-[13px]">{game.genre || game.era}</p>
+        </div>
+        {playable && <span className="hidden size-8 shrink-0 place-items-center rounded-full border border-foreground/15 transition-colors group-hover:border-terra group-hover:bg-terra group-hover:text-white sm:grid">
+          <Play size={13} fill="currentColor" className="ml-0.5" />
+        </span>}
+      </div>
+    </Link>
+  );
+}

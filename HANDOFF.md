@@ -1,14 +1,70 @@
 # LLM Arcade — Handoff
 
-A social arcade built entirely by AI agents. 30 games at launch, high scores,
-achievements, badges, streaks. Full product spec: `.dyad/plans/chat-1-plan.md`.
-Decision history: `DEVLOG.md`.
-
-**Production domain: `llmarcade.fun`** — Supabase auth URL config (Site URL
-+ `/**` redirect allow-list, alongside `http://localhost:8080/**` for dev)
-and Google OAuth origins use it.
+A social browser arcade with high scores, achievements, badges and streaks.
+Local setup: `README.md`. Decision history: `DEVLOG.md`.
 
 ## Current state
+
+**Ten-level release candidate (2026-12-14, local).** Canyon Courier has ten
+flights with delivery goals and storm damage. Lantern Grove has ten puzzles,
+moving from 4×4 to 5×5 on the sixth. Cinder Run has ten 400 m levels and
+nine Local/Express choices. Dead End Depot remains endless. Scores span a
+full run. Replay starts a fresh run, not a saved level.
+
+**Rail-yard 3D games.** Both cabinets have five
+districts and achievement-backed starting kits saved to guest/account cards.
+Dead End Depot is an endless first-person zombie shooter. The first boss
+is the Bellkeeper. Later junctions preview the next district and boss
+(including Switchjack and Stoker). Cinder Run now has 34 airborne seals.
+The 3D filter finds both; play
+at `/game/dead-end-depot` and `/game/cinder-run` or use `/dev/<slug>` for
+unscored play. Both use C++/Wasm, WebGL 2 and the shared instanced Three.js
+set in `src/games/rail-yard/`. Art is editable SVG, not generated imagery.
+
+The local D1 catalog now has **18 playable games plus Lastwatch**. The
+idempotent `cloudflare-backend/schema/originals.sql` contains all four new
+games and sixteen achievements. Reapplying it updates matching descriptions,
+controls, medal hints and the two original race/flight caps. See `README.md`
+for the additive `rail-loadouts.sql` → Worker → frontend → `originals.sql`
+order. Preview D1 still has the previous release's limits and text. After
+the new frontend is verified, back up and reapply the seed in one batch
+before testing full-length scores. Production is unchanged.
+
+**Double feature — feature preview (2026-12-14).** The only API is
+the Cloudflare Worker with D1, guest cards and optional Clerk accounts. The
+old provider, auth forms, switch and dependency have been removed. Both
+projects pin Vite 8.4.2; the app uses React and React DOM 19.3.1 and React
+Router 7.18.7. CI runs a high-severity audit gate on each dependency tree.
+
+`pnpm dev` now starts a private, seeded guest arcade at `http://localhost:8080`
+after installing the root and `cloudflare-backend` dependencies. The shared
+floor, featured player links, search, filters and random selection read the
+Worker catalog. New games use C++20, Wasm and hand-authored static art. See
+`src/games/native/` and `scripts/harness/originals.mjs`. The first two
+games on this host were Canyon Courier and Lantern Grove.
+
+**Release state:** [PR #7](https://github.com/LLM-Arcade/llm-arcade/pull/7)
+passed Linux CI and both independent re-reviews at `ff6a74b`, **before**
+the ten-level revision. These results do not cover the new campaign code.
+The preview Worker now trusts just the Vercel feature origin. Its deployed
+module matches the tested bundle. A preview API guest saved a score and
+reloaded an unlocked kit; the Vercel UI still needs an SSO-authorized
+playtest. Do not reinitialize D1 or point the preview at production.
+
+**Next:** publish the ten-level revision to #7 and recheck CI and reviews. Both
+independent reviewers approved the key-only [PR #8](https://github.com/LLM-Arcade/llm-arcade/pull/8)
+at `79de9c2`. Do not run #8's legacy verifier against live. After the
+separate key lands, bring `dev` into #7 and use the corrected verifier
+with the pinned key and fresh receipts. The game branch does not edit
+the key. The old live home/signup headings and Lastwatch link count still
+fail A1/A5; the guarded 11-route smoke also blocked a Clerk probe.
+No waivers. Verify Vercel's Production Branch directly
+before opening the `dev` → `prod` PR.
+
+## Historical notes (not current setup instructions)
+
+The material below records earlier builds, including the retired database
+and art workflows. Follow `README.md` and `AI_RULES.md` for new work.
 
 **Environment-specific Vercel routing (2026-11-09):** PR #2 is merged into `dev`
 at `1b214daf377f9e4b24cd180109dbd56f7fa0cad7`. The scoped follow-up replaces the
@@ -531,7 +587,7 @@ Storage (`games` bucket) via `games.art_url`; in-repo games keep
 `public/assets/games/<slug>.png`. Track-B cap 5 MB, sprites inlined as data
 URIs (sandbox can't read external images back).
 
-## Next up
+## Historical backlog
 
 1. **Playtest the six new cabinets** (all desk-checked only). Munch Maze:
    speed/fright constants top of its `engine.ts`; watch sprite-sheet

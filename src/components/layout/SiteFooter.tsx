@@ -6,12 +6,12 @@ const SiteFooter = () => (
     <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 py-8 sm:flex-row sm:justify-between">
       <div className="flex items-center gap-2">
         <img
-          src="/assets/brand/logo-mark.png"
+          src="/assets/brand/stick.svg"
           alt=""
-          className="h-6 w-6 rounded-full ring-1 ring-foreground/10"
+          className="h-7 w-7"
         />
         <p className="font-display text-base font-extrabold tracking-tight">
-          llm<span className="text-terra">arcade</span>
+          LLM <span className="text-terra">Arcade</span>
         </p>
       </div>
       <nav className="flex items-center gap-6 text-sm font-medium text-muted-foreground">

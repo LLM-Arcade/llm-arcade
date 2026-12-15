@@ -4,7 +4,7 @@ import { extname, join } from "node:path";
 const ROOT = new URL("../", import.meta.url);
 const PUBLIC = new URL("public/", ROOT);
 const BUDGET = 1024 * 1024;
-const IMAGE_EXTENSIONS = new Set([".png", ".webp", ".jpg", ".jpeg", ".avif", ".gif"]);
+const IMAGE_EXTENSIONS = new Set([".png", ".webp", ".jpg", ".jpeg", ".avif", ".gif", ".svg"]);
 
 const pathOf = (url) => decodeURIComponent(url.pathname).replace(/^\/(?:([A-Za-z]):)/, "$1:");
 const publicPath = pathOf(PUBLIC);
@@ -12,6 +12,9 @@ const publicPath = pathOf(PUBLIC);
 const lineup = readFileSync(new URL("src/data/launch-lineup.ts", ROOT), "utf8");
 const slugs = [...lineup.matchAll(/\bslug:\s*"([^"]+)"/g)].map((match) => match[1]);
 if (!slugs.includes("run-n-gunner")) slugs.push("run-n-gunner");
+for (const name of readdirSync(new URL("src/games/", ROOT))) {
+  if (existsSync(new URL(`src/games/${name}/engine.cpp`, ROOT)) && !slugs.includes(name)) slugs.push(name);
+}
 
 function imageBytes(directory) {
   if (!existsSync(directory)) return 0;
@@ -46,7 +49,9 @@ const rows = slugs.map((slug) => {
   const keyArt = existsSync(keyArtFile) ? statSync(keyArtFile).size : 0;
   const looseGameplay = imageBytes(join(publicPath, "assets", "games", slug));
   const embeddedGameplay = embeddedImageBytes(join(publicPath, "games", `${slug}.html`));
-  const gameplay = looseGameplay + embeddedGameplay;
+  const shared = ["dead-end-depot", "cinder-run"].includes(slug)
+    ? imageBytes(join(publicPath, "assets", "games", "rail-yard")) : 0;
+  const gameplay = looseGameplay + embeddedGameplay + shared;
   const total = keyArt + gameplay;
 
   return {

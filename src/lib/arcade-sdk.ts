@@ -16,6 +16,8 @@ import { useEffect, useRef, type RefObject } from "react";
 export interface ArcadeScorePayload {
   score: number;
   stats?: Record<string, string | number>;
+  /** Optional local recap from a built-in cabinet, not part of score storage. */
+  summary?: string;
 }
 
 interface ArcadeBridgeHandlers {

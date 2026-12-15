@@ -7,7 +7,7 @@ read these three docs:
 |---|---|
 | `HANDOFF.md` | Current state, design system, DB schema, asset pipeline, next steps |
 | `DEVLOG.md` | Decision history (incl. rejected designs) — append a session entry after meaningful work |
-| `.dyad/plans/chat-1-plan.md` | Full product spec (pages, progression, 100-game catalog, phases) |
+| `README.md` | Local setup, C++ cabinets, deployment boundaries |
 
 ## Design rules (user-mandated, non-negotiable)
 
@@ -20,14 +20,11 @@ read these three docs:
   JetBrains Mono (`font-mono`, data/labels only).
 - ✅ `rounded-2xl` cards, `rounded-full` buttons/chips, soft shadows +
   `ring-1 ring-foreground/10` hairlines. Games/imagery first, real product feel.
-- All game art is AI-generated originals — use the prompt template in
-  `HANDOFF.md` (flat vector, earthy palette, paper grain, square, no text).
-  No trademarked names/art/audio anywhere.
-- ❌ **NO programmatic canvas/SVG art inside games** — in-game sprites must be
-  real generated assets too (pipeline recipe in `HANDOFF.md`, incl. the
-  magenta-key + data-URI trick for transparency in sandboxed iframes).
+- New art must be handcrafted. No image generation. Use editable, original
+  static SVGs, PNG cover exports, and sprite transforms, not runtime drawing.
+  No trademarked names/art/audio anywhere. New game engines are C++/Wasm.
 - ✅ **Asset diet (user-mandated, session 13):** in-game art must be LIGHT.
-  Prompt for **flat solid colors, NO paper grain / noise / gradients** on
+  Use **flat solid colors, NO paper grain / noise / gradients** on
   in-game sprites (noise is what bloats PNGs — grain stays allowed on
   key-art tiles only), few small sheets over many files, flat-color
   backgrounds from design tokens, sprite instancing/transforms over extra
@@ -53,26 +50,18 @@ read these three docs:
 
 - React + TypeScript + Vite; React Router — KEEP routes in `src/App.tsx`
 - Pages in `src/pages/`, components in `src/components/`
-- Pre-launch gate: only `/` renders through `LaunchGate` (reads
-  `site_settings.launched`, currently `false`). Guests see the Landing;
-  **any signed-in user gets the Arcade Home** with a preview banner
-  (session 8). `/games` and `/game/:slug` are OPEN pre-launch — guests can
-  play, scores require sign-in (session 6). Auth is `/login` + `/signup`
-  (one component, mode from URL); fresh browsers hitting `/login` redirect
-  to `/signup` via the `na-known-player` localStorage flag, and every
-  logged-out CTA goes through `authCta()` in `src/lib/known-player.ts` —
-  never hardcode `/login` links or "Sign in" copy (session 9)
+- Only `/` renders through `LaunchGate` (`site_settings.launched`).
+  `/games` and `/game/:slug` are open pre-launch. Guest cards save scores
+  without email. Optional accounts use Clerk. Every logged-out CTA goes
+  through `authCta()` in `src/lib/known-player.ts`.
 - `/upload` + `/uploads` (creator pipeline, auth-gated) and `/admin`
-  (admin role only); all admin writes go through `admin_*` SECURITY DEFINER
-  RPCs — never direct table writes (session 10)
+  (admin role only); all admin writes go through `admin_*` Worker RPCs —
+  never direct table writes from the client.
 - Tailwind CSS everywhere; shadcn/ui components are installed — always
   customize their styling (never ship default shadcn look)
 - lucide-react for icons; TanStack Query for server state
-- Supabase (client at `src/integrations/supabase/client.ts`): Postgres with
-  RLS + explicit role grants on every table; schema changes via the SQL tool
-  only — NEVER write to `supabase/migrations/`
-- Default privileges were revoked (session 10): **new tables get ZERO client
-  grants automatically** — always GRANT exactly what anon/authenticated
-  need after CREATE TABLE, or every request fails with permission denied
+- One backend: Cloudflare Workers + D1. Use `src/lib/arcade-api.ts` and
+  `src/lib/cloudflare-community.ts`. Check permissions server-side and
+  test changes in `cloudflare-backend/` against isolated local D1.
 - Game art: use `gameArt(game)` from `src/hooks/useGames.ts` for DB games
   (Storage `art_url` for uploads, `/assets/games/<slug>.png` fallback)

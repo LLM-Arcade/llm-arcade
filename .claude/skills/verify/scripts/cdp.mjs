@@ -8,14 +8,104 @@ import { join } from 'node:path';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// The site reads Supabase with the public anon key, so any write would be real. Reads are GET,
-// and the read-only RPCs are POSTs named get_*. Every other request to Supabase is failed here,
-// before it leaves the browser, and recorded.
-const SUPABASE = /^https:\/\/[a-z0-9]+\.supabase\.co\//;
-const allowedSupabase = (method, url) => ['GET', 'HEAD', 'OPTIONS'].includes(method) ||
-  (method === 'POST' && /^\/rest\/v1\/rpc\/get_[a-z_]+$/.test(new URL(url).pathname));
+// Worker reads and mutations share the same POST routes. Allow only the
+// known reads on the origins under test, never a missing or opaque body.
+const readRpcs = new Set(['get_game_social_summary', 'get_game_achievements', 'get_user_top_scores', 'get_rail_loadout']);
+function isRead({ method, url, postData }, origins) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return true;
+  if (method !== 'POST') return false;
+  try {
+    const { origin, pathname } = new URL(url);
+    if (/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(origin)) return /^\/rest\/v1\/rpc\/get_[a-z_]+$/.test(pathname);
+    if (!origins.has(origin) || typeof postData !== 'string') return false;
+    const body = JSON.parse(postData);
+    if (pathname === '/api/community/query') return body?.operation === 'select';
+    return pathname === '/api/community/rpc' && readRpcs.has(body?.name);
+  } catch {
+    return false;
+  }
+}
 
-export async function launch(chrome) {
+// AuthContext checks the session, then immediately requests a guest card on
+// first visit. This can finish after Page.loadEventFired. Track just that
+// first exchange, not the whole time the verifier calls the tab "load".
+function trackGuestStartup(on, origins) {
+  let startup;
+  // Fetch and Network can arrive in either order. Start with an unexpected
+  // write in the log and reclassify it only when both halves agree.
+  function confirm() {
+    if (startup.paused && startup.guestId === startup.paused.networkId) {
+      startup.paused.guestStartup = true;
+      startup = undefined;
+    }
+  }
+  on('Page.frameNavigated', ({ frame }) => {
+    if (frame.parentId) return;
+    startup = undefined;
+    const origin = frame.securityOrigin;
+    if (frame.id && frame.loaderId && origins.has(origin) && frame.url.startsWith(`${origin}/`)) {
+      startup = { origin, frameId: frame.id, loaderId: frame.loaderId, deadline: performance.now() + 15000 };
+    }
+  });
+  const matches = e => startup && e.frameId === startup.frameId && e.loaderId === startup.loaderId &&
+    e.type === 'Fetch' && e.requestId && performance.now() <= startup.deadline;
+  on('Network.requestWillBeSent', e => {
+    if (!matches(e) || !e.documentURL?.startsWith(`${startup.origin}/`) || e.redirectResponse) return;
+    const { method, url } = e.request;
+    if (method === 'GET' && url === `${startup.origin}/api/auth/get-session`) {
+      if (startup.sessionId) startup = undefined;
+      else startup.sessionId = e.requestId;
+    } else if (method === 'POST' && url === `${startup.origin}/api/auth/guest`) {
+      // Network timestamps are monotonic seconds. Only one attempt can qualify.
+      const delay = e.timestamp - startup.sessionResponse;
+      if (!startup.guestId && delay >= 0 && delay <= 1) {
+        startup.guestId = e.requestId;
+        confirm();
+      } else startup = undefined;
+    }
+  });
+  on('Network.responseReceived', e => {
+    if (matches(e) && e.requestId === startup.sessionId && e.response.status === 200 &&
+        e.response.url === `${startup.origin}/api/auth/get-session`) startup.sessionResponse = e.timestamp;
+  });
+  return ({ networkId, frameId, request }, entry) => {
+    if (!startup || !networkId || frameId !== startup.frameId || performance.now() > startup.deadline ||
+        request.method !== 'POST' || request.url !== `${startup.origin}/api/auth/guest`) return;
+    // The browser-supplied Origin is present on the paused POST, not
+    // necessarily on requestWillBeSent. Missing, opaque or ambiguous fails.
+    const header = name => {
+      const fields = Object.entries(request.headers ?? {}).filter(([k]) => k.toLowerCase() === name);
+      return fields.length === 1 ? fields[0][1] : undefined;
+    };
+    if (startup.paused || request.postData !== '{}' || header('origin') !== startup.origin ||
+        header('content-type')?.split(';')[0].trim() !== 'application/json') {
+      startup = undefined;
+      return;
+    }
+    startup.paused = entry;
+    confirm();
+  };
+}
+
+export async function guardRequests({ on, send }, origins, blocked) {
+  const guestStartup = trackGuestStartup(on, origins);
+  on('Fetch.requestPaused', event => {
+    const { requestId, networkId, request } = event;
+    if (isRead(request, origins)) {
+      send('Fetch.continueRequest', { requestId }).catch(() => {});
+    } else {
+      send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+      // Classification is after the block. Never put a body or headers in a receipt.
+      const entry = { text: `${request.method} ${request.url.split('?')[0]}`, networkId, guestStartup: false };
+      blocked(entry);
+      guestStartup(event, entry);
+    }
+  });
+  await send('Network.setBypassServiceWorker', { bypass: true });
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
+}
+
+export async function launch(chrome, origins) {
   const profile = mkdtempSync(join(tmpdir(), 'arcade-verify-'));
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
     '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--hide-scrollbars', '--deny-permission-prompts', 'about:blank'];
@@ -89,20 +179,15 @@ export async function launch(chrome) {
       if (p.type === 'error') log.errors.push(stamp({ text: `console.error ${p.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 200)}` }));
     });
     on('Log.entryAdded', (p) => {
-      if (p.entry.level === 'error') log.errors.push(stamp({ text: `log ${p.entry.source} ${p.entry.text.slice(0, 160)} ${p.entry.url ?? ''}`.trim(), url: p.entry.url ?? null }));
+      if (p.entry.level === 'error') log.errors.push(stamp({
+        text: `log ${p.entry.source} ${p.entry.text.slice(0, 160)} ${p.entry.url ?? ''}`.trim(),
+        networkId: p.entry.networkRequestId,
+      }));
     });
     on('Network.requestWillBeSent', (p) => log.requests.push(stamp({ url: p.request.url, type: p.type, document: p.documentURL })));
     on('Network.responseReceived', (p) => log.responses.push(stamp({ url: p.response.url, status: p.response.status, type: p.type })));
-    on('Fetch.requestPaused', (p) => {
-      const { method, url } = p.request;
-      if (!SUPABASE.test(url) || allowedSupabase(method, url)) send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {});
-      else {
-        log.blocked.push(stamp({ text: `${method} ${url.split('?')[0]}`, url }));
-        send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
-      }
-    });
     for (const d of ['Page', 'Runtime', 'Log', 'Network']) await send(`${d}.enable`);
-    await send('Fetch.enable', { patterns: [{ urlPattern: 'https://*.supabase.co/*', requestStage: 'Request' }] });
+    await guardRequests({ on, send }, origins, entry => log.blocked.push(Object.assign(entry, state)));
     // The two halves run on different hosts. A fixed zone and locale keep "5 days ago" and
     // "4,500" the same on both, so A11 compares the site and not the host clock.
     await send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' });

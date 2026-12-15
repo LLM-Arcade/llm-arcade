@@ -1,0 +1,17 @@
+.grove {
+  container-type: size;
+}
+
+.grove-board {
+  width: min(96cqw, 100cqh - 112px, 680px);
+}
+
+@container (height < 380px) {
+  .grove > div:first-of-type, .grove > div:last-of-type {
+    height: 44px;
+    min-height: 44px;
+  }
+  .grove-board {
+    width: min(96cqw, 100cqh - 88px);
+  }
+}

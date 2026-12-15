@@ -1,0 +1,32 @@
+.spotlight { container-type: inline-size; }
+.spotlight-slide { display: flex; min-height: clamp(340px, 34cqw, 415px); }
+.spotlight-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem 0 2rem 4.5%;
+  width: 40%;
+}
+.poster-title { font-size: clamp(60px, 6.8cqw, 84px); }
+.cover-title { font-size: clamp(48px, 5.8cqw, 76px); overflow-wrap: anywhere; }
+.spotlight-summary { font-size: clamp(14px, 1.38cqw, 17px); }
+.flight-poster { position: absolute; inset: 0; }
+.poster-plane { position: absolute; left: 48%; top: 9%; width: 44%; max-height: 80%; object-fit: contain; }
+.spotlight .poster-cover { position: absolute; top: 0; right: 0; width: 50%; height: 100%; object-fit: cover; }
+@container (max-width: 890px) {
+  .flight-poster { right: -9%; }
+  .poster-plane { top: 19%; left: 47%; width: 42%; }
+  .spotlight-copy { width: 44%; }
+}
+@container (max-width: 640px) {
+  .spotlight-slide { min-height: 400px; }
+  .spotlight-copy { justify-content: flex-start; padding: 24px 22px 0; width: 100%; }
+  .poster-title, .cover-title { font-size: clamp(29px, 10cqw, 52px); max-width: 100%; }
+  .poster-title br { display: none; }
+  .spotlight .spotlight-summary { max-width: 100%; margin-top: 12px; }
+  .flight-poster { inset: auto -5% 0 -70%; height: 55%; }
+  .poster-plane { top: 5%; left: 54%; width: 39%; max-height: 70%; }
+  .spotlight .poster-cover { inset: auto 0 0; width: 100%; height: 190px; }
+  .spotlight-slide:has(.poster-cover) .spotlight-copy { padding-bottom: 212px; }
+  .spotlight-copy a { margin-top: 14px; height: 42px; padding-inline: 22px; }
+}

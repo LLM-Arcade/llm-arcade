@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/lib/legacy-supabase";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -38,7 +38,7 @@ const Playtest = () => {
       return;
     }
     setStatus("loading");
-    const { error } = await supabase.from("playtest_applications").insert({
+    const { error } = await cloudflareCommunity.from("playtest_applications").insert({
       name: name.trim(),
       email: email.trim(),
       devices,

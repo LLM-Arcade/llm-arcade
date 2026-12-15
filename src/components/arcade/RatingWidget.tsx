@@ -1,17 +1,11 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGameSocialSummary } from "@/hooks/useGameSocialSummary";
-import { isCloudflareBackend } from "@/lib/backend-config";
 import { showError } from "@/utils/toast";
 import { Star } from "lucide-react";
 import type { Game } from "@/hooks/useGames";
-
-interface RatingRow {
-  user_id: string;
-  rating: number;
-}
 
 const RatingWidget = ({ game }: { game: Game }) => {
   const { user } = useAuth();
@@ -19,30 +13,13 @@ const RatingWidget = ({ game }: { game: Game }) => {
   const [hovered, setHovered] = useState(0);
   const { data: summary } = useGameSocialSummary(game.id);
 
-  const { data: ratings } = useQuery({
-    queryKey: ["ratings", game.id],
-    enabled: !isCloudflareBackend,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("ratings")
-        .select("user_id, rating")
-        .eq("game_id", game.id);
-      if (error) throw error;
-      return data as RatingRow[];
-    },
-  });
-
-  const count = isCloudflareBackend ? summary?.rating_count ?? 0 : ratings?.length ?? 0;
-  const average = isCloudflareBackend
-    ? summary?.rating_average ?? 0
-    : count ? ratings!.reduce((sum, r) => sum + r.rating, 0) / count : 0;
-  const mine = isCloudflareBackend
-    ? user ? summary?.player_rating : undefined
-    : user ? ratings?.find((r) => r.user_id === user.id)?.rating : undefined;
+  const count = summary?.rating_count ?? 0;
+  const average = summary?.rating_average ?? 0;
+  const mine = user ? summary?.player_rating : undefined;
 
   const rate = useMutation({
     mutationFn: async (rating: number) => {
-      const { error } = await supabase.from("ratings").upsert({
+      const { error } = await cloudflareCommunity.from("ratings").upsert({
         game_id: game.id,
         user_id: user!.id,
         rating,
@@ -51,7 +28,7 @@ const RatingWidget = ({ game }: { game: Game }) => {
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({
-      queryKey: [isCloudflareBackend ? "game-social-summary" : "ratings", game.id],
+      queryKey: ["game-social-summary", game.id],
     }),
     onError: () => showError("Couldn't save your rating."),
   });
@@ -77,7 +54,7 @@ const RatingWidget = ({ game }: { game: Game }) => {
             onMouseEnter={() => setHovered(n)}
             onClick={() => {
               if (!user) {
-                showError("Sign in to rate games.");
+                showError("Your player card is unavailable. Reload to try again.");
                 return;
               }
               rate.mutate(n);
