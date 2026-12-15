@@ -5,14 +5,17 @@ Local setup: `README.md`. Decision history: `DEVLOG.md`.
 
 ## Current state
 
-**Dead Air (2026-12-15).** A fifth new game: a first-person vector game where
-only what is on camera is solid. It is a Track B file built from its own
-repository; see `README.md`. Its row, three medals and cover are in
-`originals.sql` with the other four, so the local catalog has **19 playable
-games plus Lastwatch**. Jeff approved publishing all five games and the
-redesign together, and keeping Dead End Depot endless.
+**Live (2026-12-15).** The redesign and five new games are at
+https://www.llmarcade.fun: Canyon Courier, Cinder Run, Lantern Grove, Dead
+End Depot (endless) and Dead Air. The floor has **19 playable games plus
+Lastwatch**. `prod` is `3a5a4d2`. The production Worker is `f5d12280` (before:
+`45578517`) and has `rail_loadouts`. Production and preview D1 both hold the
+current `originals.sql`. Every invariant row of the verifier passes on live.
 
-**Ten-level release candidate (2026-12-14, local).** Canyon Courier has ten
+**Dead Air** is a first-person vector game where only what is on camera is
+solid. It is a Track B file built from its own project; see `README.md`.
+
+**Ten-level runs (2026-12-14).** Canyon Courier has ten
 flights with delivery goals and storm damage. Lantern Grove has ten puzzles,
 moving from 4×4 to 5×5 on the sixth. Cinder Run has ten 400 m levels and
 nine Local/Express choices. Dead End Depot remains endless. Scores span a
@@ -28,14 +31,11 @@ at `/game/dead-end-depot` and `/game/cinder-run` or use `/dev/<slug>` for
 unscored play. Both use C++/Wasm, WebGL 2 and the shared instanced Three.js
 set in `src/games/rail-yard/`. Art is editable SVG, not generated imagery.
 
-Before Dead Air the local D1 catalog had 18 playable games plus Lastwatch. The
-idempotent `cloudflare-backend/schema/originals.sql` contains all four new
-games and sixteen achievements. Reapplying it updates matching descriptions,
+The idempotent `cloudflare-backend/schema/originals.sql` contains all five new
+games and nineteen achievements. Reapplying it updates matching descriptions,
 controls, medal hints and the two original race/flight caps. See `README.md`
 for the additive `rail-loadouts.sql` → Worker → frontend → `originals.sql`
-order. Preview D1 still has the previous release's limits and text. After
-the new frontend is verified, back up and reapply the seed in one batch
-before testing full-length scores. Production is unchanged.
+order, which the 2026-12-15 release followed.
 
 **Double feature — feature preview (2026-12-14).** The only API is
 the Cloudflare Worker with D1, guest cards and optional Clerk accounts. The
@@ -50,21 +50,15 @@ Worker catalog. New games use C++20, Wasm and hand-authored static art. See
 `src/games/native/` and `scripts/harness/originals.mjs`. The first two
 games on this host were Canyon Courier and Lantern Grove.
 
-**Release state:** [PR #7](https://github.com/LLM-Arcade/llm-arcade/pull/7)
-passed Linux CI and both independent re-reviews at `ff6a74b`, **before**
-the ten-level revision. These results do not cover the new campaign code.
-The preview Worker now trusts just the Vercel feature origin. Its deployed
-module matches the tested bundle. A preview API guest saved a score and
-reloaded an unlocked kit; the Vercel UI still needs an SSO-authorized
-playtest. Do not reinitialize D1 or point the preview at production.
+**Next:** play the five games on a real phone. The release was tested in
+desktop and phone-sized Chrome only. Open PRs: #1 Flagstone and #6 CI Node
+minimums. Feature previews need a Vercel team sign-in, and the preview Worker
+still trusts only the old `feature/double-feature-floor` origin.
 
-**Next:** [PR #8](https://github.com/LLM-Arcade/llm-arcade/pull/8) is merged and
-`dev` is in #7, which passed CI and review at `bc3bf27`. Merge #7, then Dead
-Air, into `dev`. Release with the `README.md` order: back up production D1,
-add `rail-loadouts.sql`, deploy the Worker, promote `dev` to `prod`, then
-apply `originals.sql` in one batch. Finish with a fresh guest playtest and
-the verifier. Verify Vercel's Production Branch directly before opening
-the `dev` → `prod` PR. No waivers.
+**Rollback:** unpublish the five `original:*` games in admin, restore Vercel
+deployment `G935rFx`, then Worker `45578517`. Keep the table and earned medals.
+D1 Time Travel can return to 2026-12-15T04:28:38Z until about December 22, but
+that would also drop every score and card saved since.
 
 ## Historical notes (not current setup instructions)
 

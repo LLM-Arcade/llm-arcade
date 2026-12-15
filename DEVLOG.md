@@ -1526,3 +1526,25 @@ until the user signs in on llmarcade.fun in the driven browser.
   65,960, Lantern Grove 7,000, Dead End Depot 37,170 at wave 8.
 - All of this ran in Chrome against disposable local D1. No physical phone
   was used.
+
+## Five games and the redesign go live (2026-12-15)
+
+- Merged #7 and #9 into `dev`, then released with #10 (`3a5a4d2`). #8 had
+  already landed. CI passed on each, with no automated review findings.
+- Confirmed the production branch from Vercel's own record: the live
+  deployment `G935rFx` was the Git build of `prod`'s last merge, with the live
+  Clerk key. Project settings were not readable from this host.
+- Baseline at 2026-12-15T04:28:38Z: 15 games, 110 medals, 76 cards, 1 score,
+  no clashes. The backup is D1 Time Travel at that minute; no full SQL
+  export was made, because this host's token lacks D1 export access.
+- Rehearsed `originals.sql` on preview D1, then on production: added
+  `rail_loadouts`, uploaded Worker `f5d12280` inactive, compared all five
+  bindings and the runtime with `45578517`, switched, checked the old site,
+  merged #10, checked the new bundle and files, and applied the seed as one
+  batch. 20 games and 129 medals; existing cards, scores and awards unchanged.
+- Played live as one fresh guest: all five start. Cinder Run saved 6,775 and
+  its Bumper kit survived a reload. Dead Air saved $653 and three medals. Those
+  two scores are still on the boards.
+- The verifier's live half passes every invariant row with 19 cabinets. So did
+  its build half. They ran separately, not as one combined `run-all.sh`
+  receipt. Chromium needed `--no-sandbox` on this Ubuntu host.
