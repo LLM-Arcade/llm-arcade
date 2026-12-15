@@ -8,10 +8,10 @@ import "./spotlight.css";
 
 const art = "/assets/games/canyon-courier/";
 const summaries: Record<string, string> = {
-  "original:dead-end-depot": "Hold back the horde. Choose your route and face three bosses.",
-  "original:cinder-run": "Jump for seals and ride the Express for double points.",
-  "original:canyon-courier": "Dodge storms and deliver the mail across the canyon.",
-  "original:lantern-grove": "Turn the branches to light every lantern in five moonlit groves.",
+  "original:dead-end-depot": "Survive endless waves. Choose your route and face three bosses.",
+  "original:cinder-run": "Race through 10 levels. Take the Express for double ticket points.",
+  "original:canyon-courier": "Beat the storms and deliver the mail on 10 canyon flights.",
+  "original:lantern-grove": "Light 10 moonlit groves, from small clearings to sprawling forests.",
 };
 
 function FlightPoster() {

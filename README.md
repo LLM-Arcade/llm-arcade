@@ -29,13 +29,26 @@ Vite alone does not serve the API.
 | --- | --- | --- |
 | Dead End Depot | [/game/dead-end-depot](http://localhost:8080/game/dead-end-depot) | Hold and drag, or use arrows to aim and Space to fire. A/D sidestep, Q switches Ray/Fan, E uses a charged pulse. Pick a perk with 1–4 or tap it. |
 | Cinder Run | [/game/cinder-run](http://localhost:8080/game/cinder-run) | Switch tracks with A/D or ←/→ and jump with Space or ↑. Pick Local (1) or Express (2) at each stop. Touch buttons do the same. |
-| Canyon Courier | [/game/canyon-courier](http://localhost:8080/game/canyon-courier) | Tap a lane or use ↑/↓. Deliver up to six letters through a green post ring. Storms cost cargo and a life. |
-| Lantern Grove | [/game/lantern-grove](http://localhost:8080/game/lantern-grove) | Tap a branch to rotate clockwise, or use arrows and Space. Connect every tile to the seed in five groves. |
+| Canyon Courier | [/game/canyon-courier](http://localhost:8080/game/canyon-courier) | Start each flight with Space or tap Start. Tap a lane or use ↑/↓. Deliver up to six letters through a green post ring. |
+| Lantern Grove | [/game/lantern-grove](http://localhost:8080/game/lantern-grove) | Tap a branch to rotate clockwise, or use arrows and Space. Connect every tile to the seed in ten groves. |
 
 `P` pauses and `M` mutes each game. The two 3D games require WebGL 2.
 `/dev/<slug>` plays a cabinet without
 submitting its score. `/games` includes the existing TypeScript and sandboxed
 HTML games too.
+
+### Runs and progression
+
+Dead End Depot is endless. Each of the other three games has ten levels
+per run. A win or loss ends the run and submits one score; replay starts
+at level one. Unlocked medals and equipped kits stay on the player card.
+
+- **Canyon Courier:** Flights get faster and stormier, with four to eight
+  post rings each. Only delivered mail counts toward the flight goal.
+  Skipping a ring can earn a full-bag bonus, but a storm costs the entire
+  bag and one heart. A cleared flight restores one heart, up to three.
+- **Lantern Grove:** Groves 1–5 use a 4×4 board. Groves 6–10 use a 5×5
+  board. The spare turn allowance drops every two levels, from six to two.
 
 ### Rail-yard challenges
 
@@ -57,11 +70,12 @@ always available. `/dev/<slug>` skips the locker and uses the standard kit.
   counters any warning. The first counter against each boss earns 150 points;
   later counters still prevent the attack. After the perk choice, take Local
   for up to 15 HP or Express for a full pulse. Both routes preview the next boss.
-- **Cinder Run:** At 400 and 800 m, Local shields one crash on the next leg.
-  Express runs 18% faster and doubles ticket points. Local visits Pine Hollow
-  and Brassworks; Express visits Saltwind Cut and Ember Pass. Mix the two
-  routes freely. A clean leg is worth 200. The best all-Express run earns
-  18,680 with all 50 tickets and 10 seals, or 19,680 with Postmaster.
+- **Cinder Run:** Ten 400 m levels, with nine route choices. Local shields
+  one crash and cycles through Pine Hollow, Brassworks and Redrock Depot.
+  Express visits Saltwind Cut or Ember Pass, runs 18% faster and doubles
+  ticket points. A clean level is worth 200. Collecting all 166 tickets
+  and 34 seals on a perfect all-Express run earns 65,960 with the standard
+  kit or 69,360 with Postmaster.
 
 ## Change a cabinet
 
@@ -79,8 +93,10 @@ always available. `/dev/<slug>` skips the locker and uses the standard kit.
   The two games share hand-drawn textures in `public/assets/games/rail-yard/`.
   Both C++ engines run independently of WebGL in `scripts/harness/originals.mjs`.
 - `cloudflare-backend/schema/originals.sql` adds these four games and sixteen
-  achievements. Reapplying it refreshes the two rail games' descriptions and
-  controls without resetting play counts, awards or publication settings.
+  achievements. Reapplying it refreshes descriptions, controls and medal
+  hints. It raises the original Cinder Run and Canyon Courier limits
+  (20,000 and 30,000) to 70,000 without resetting custom limits, play
+  counts, awards or publication settings.
   It runs automatically **only in the local dev database**.
 
 ### Release order (preview first, then production)
@@ -98,7 +114,8 @@ update the Worker or D1. For each approved target:
    as **one atomic batch**: its new rows are published immediately. A slug
    constraint failure means an identity collision; stop and inspect it rather
    than retrying individual statements. Verify all four game IDs and slugs and
-   the sixteen achievement ID/game/slug mappings against the seed. Test as a
+   the sixteen achievement ID/game/slug mappings against the seed. Check
+   that both longer runs have a score cap of at least 70,000. Test as a
    fresh guest, earn a medal, replay, equip the kit and reload. Verify the kit
    and score.
 4. If rollback is needed, unpublish just the newly added games via admin

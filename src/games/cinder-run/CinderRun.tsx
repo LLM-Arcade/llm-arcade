@@ -17,6 +17,9 @@ interface Cart extends Engine {
   row(): number;
   rows(): number;
   total(): number;
+  level(): number;
+  levels(): number;
+  sealCount(): number;
   collected(): number;
   lives(): number;
   chain(): number;
@@ -116,8 +119,8 @@ function control(g: Cart, key: string) {
 }
 
 function Station({ game, choose }: { game: Cart; choose: (n: number) => void }) {
-  return <Dispatch fork district={game.district()} title={`${game.travelled()} m · Route choice`}
-    detail={`${game.legFares()} tickets · ${game.legStamps()} seals${game.flawless() ? " · Clean leg +200" : ""}`}>
+  return <Dispatch fork district={game.district()} title={`Level ${game.level()} clear · Pick your route`}
+    detail={`${game.travelled()} m · ${game.legFares()} tickets · ${game.legStamps()} seals${game.flawless() ? " · Clean leg +200" : ""}`}>
     <Choice number={1} destination={game.nextDistrict(1)} label="Local" description="Block one crash on the next leg. Keep your ticket chain." onChoose={() => choose(1)} />
     <Choice number={2} destination={game.nextDistrict(2)} label="Express" description="Double ticket points. Ride 18% faster without a shield." accent onChoose={() => choose(2)} />
   </Dispatch>;
@@ -126,9 +129,9 @@ function Station({ game, choose }: { game: Cart; choose: (n: number) => void }) 
 export default function CinderRun(props: ArcadeGameProps) {
   const [ready, setReady] = useState(false);
   return <NativeCabinet<Cart> {...props} source={source} medals={medals}
-    stats={g => ({ kit: props.kit ?? 0, metres: Math.floor(g.travelled()), tickets: g.collected(), hurdles: g.cleared(),
+    stats={g => ({ kit: props.kit ?? 0, level: g.level(), metres: Math.floor(g.travelled()), tickets: g.collected(), hurdles: g.cleared(),
       seals: g.stamped(), express_legs: g.expressCount(), clean_legs: g.cleanCount(), shield_saves: g.saves() })}
-    summary={g => `${Math.floor(g.travelled())} m · ${g.collected()} tickets · ${g.stamped()}/10 seals · ${g.cleanCount()} clean legs`}
+    summary={g => `${g.result() === 1 ? "Line complete" : `Level ${g.level()}/${g.levels()}`} · ${Math.floor(g.travelled())} m · ${g.stamped()}/${g.sealCount()} seals · ${g.cleanCount()} clean legs`}
     active={g => ready && !!g.playing() && !g.atStation()}
     keys={keys} controls={(g, key) => { if (ready) control(g, key); }}
     tick={(g, dt, tone) => {
@@ -143,7 +146,8 @@ export default function CinderRun(props: ArcadeGameProps) {
       {ready && <>
         <div className={`pointer-events-none absolute inset-0 border-[10px] ${g.absorbed() ? "border-[#ffc144]" : "border-terra"}`} style={{ opacity: Math.max(0, -g.feedbackTime() * 2) }} />
         <div className="absolute left-3 top-3 flex h-9 items-center gap-2 rounded-full bg-[#291e16]/90 px-3 font-mono text-[11px] sm:left-5 sm:gap-3 sm:text-sm">
-          <span>{Math.floor(g.travelled())}/{g.total()} m</span>
+          <span className="text-[#ffce65]">LV {g.level()}/{g.levels()}</span>
+          <span>{Math.floor(g.travelled())} m</span>
           <span className="text-[#ffb34f]" aria-label={`${g.lives()} lives`}>{"♥".repeat(g.lives())}</span>
           <span className="hidden text-[#ffdfa2] sm:block">{districts[g.district()].name}</span>
         </div>
@@ -154,7 +158,7 @@ export default function CinderRun(props: ArcadeGameProps) {
           </div>
           <div className="flex items-center gap-1 rounded-full bg-[#241a13]/85 px-2.5 py-1 text-xs sm:text-sm">
             <img alt="Tickets" src="/assets/games/cinder-run/ticket.svg" className="w-6 -rotate-12" /> {g.collected()}
-            <img alt="Seals" src="/assets/games/cinder-run/seal.svg" className="ml-1 h-5" /> {g.stamped()}/10
+            <img alt="Seals" src="/assets/games/cinder-run/seal.svg" className="ml-1 h-5" /> {g.stamped()}/{g.sealCount()}
           </div>
         </div>
         {g.chain() > 1 && <span className="absolute left-3 top-[86px] rounded-full bg-foreground/80 px-3 py-1 text-xs text-[#ffe6a5] sm:left-5 sm:top-24">{g.chain()} in a row</span>}
@@ -164,11 +168,11 @@ export default function CinderRun(props: ArcadeGameProps) {
         {g.feedbackTime() < 0 && <span className="absolute left-1/2 top-[40%] -translate-x-1/2 rounded-full bg-terra px-4 py-2 font-bold">{g.absorbed() ? "Shield saved you" : "−1 ♥"}</span>}
         {!!g.hurdleSoon() && g.height() < .1 && <span className="pointer-events-none absolute left-1/2 top-[20%] -translate-x-1/2 rounded-full bg-[#ffcb52] px-3 py-1 font-display text-sm font-extrabold text-foreground shadow-md sm:px-4 sm:py-1.5 sm:text-base">Jump!</span>}
         {g.arrival() > 0 && <div className="pointer-events-none absolute inset-x-0 bottom-[18%] text-center">
-          <span className="rounded-full bg-foreground/90 px-4 py-1.5 font-display font-bold text-[#ffedca]">{districts[g.district()].name}</span>
+          <span className="rounded-full bg-foreground/90 px-4 py-1.5 font-display font-bold text-[#ffedca]">Level {g.level()} · {districts[g.district()].name}</span>
         </div>}
         {!g.playing() && <div className="absolute inset-x-0 bottom-[30%] flex justify-center">
           <div className="rounded-xl bg-[#251b13]/90 px-4 py-2 text-center">
-            <p className="font-display text-lg font-bold">Collect the gold tickets</p>
+            <p className="font-display text-lg font-bold">{g.levels()} levels · {g.total()} m</p>
             <p className="text-xs text-[#ffdfa2]">Dodge freight · Jump for red seals (+{g.sealPoints()})</p>
           </div>
         </div>}
@@ -182,8 +186,8 @@ export default function CinderRun(props: ArcadeGameProps) {
           ))}
         </div>
         <div aria-hidden className="absolute inset-x-3 bottom-1 flex gap-1 sm:inset-x-6 sm:bottom-2">
-          {[0, 1, 2].map(index => <div key={index} className="h-1 flex-1 overflow-hidden rounded-full bg-foreground/70">
-            <div className="h-full bg-[#ffd270]" style={{ width: `${Math.min(100, Math.max(0, 100 * (g.travelled() * 3 / g.total() - index)))}%` }} />
+          {Array.from({ length: g.levels() }, (_, index) => <div key={index} className="h-1 flex-1 overflow-hidden rounded-full bg-foreground/70">
+            <div className="h-full bg-[#ffd270]" style={{ width: `${Math.min(100, Math.max(0, 100 * (g.travelled() * g.levels() / g.total() - index)))}%` }} />
           </div>)}
         </div>
         {!!g.atStation() && <Station game={g} choose={n => act(() => g.route(n))} />}

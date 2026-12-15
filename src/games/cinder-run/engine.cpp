@@ -2,16 +2,23 @@
 #include "../rail-yard/route.hpp"
 
 namespace {
-constexpr int Rows = 60, Gap = 20, Section = 20;
+constexpr int Section = 20, Gap = 20;
+// Each level has its own jump rhythm. Leave at least three rows between
+// jumps, even at full Express speed, so the cart can land and jump again.
+constexpr int SealSpacing[] = {9, 8, 7, 6, 5, 6, 5, 4, 5, 4};
+constexpr int Levels = sizeof(SealSpacing) / sizeof(SealSpacing[0]), Rows = Levels * Section;
 constexpr double LaneWidth = 2.8, Gravity = 17;
 enum Item { Clear, Ticket, Barrier, Freight };
 int track[Rows][3], stamps[Rows];
-int target, passed, tickets, hull, streak, jumps, zone, sealValue;
+int target, passed, tickets, hull, streak, jumps, zone, sealValue, stage, totalSeals;
 int seals, expressLegs, legTickets, legSeals, lastGain, shieldSaves, cleanLegs;
 double distance, positionX, altitude, lift, feedback, banner;
 bool started, station, express, shield, clean, blocked;
 
-double speed() { return (13 + .24 * passed) * (express ? 1.18 : 1); }
+double speed() {
+    // Build speed within each stage, with a short respite after the fork.
+    return (13 + 1.32 * stage + .14 * (passed % Section)) * (express ? 1.18 : 1);
+}
 
 double approach(double current, double goal, double step) {
     if (current + step < goal) return current + step;
@@ -26,7 +33,7 @@ void init(unsigned seed, int kit) {
     zone = Redrock;
     sealValue = kit == 2 ? 275 : 175;
     target = 1;
-    passed = streak = tickets = jumps = 0;
+    stage = totalSeals = passed = streak = tickets = jumps = 0;
     seals = expressLegs = legTickets = legSeals = lastGain = shieldSaves = cleanLegs = 0;
     distance = positionX = altitude = lift = feedback = banner = 0;
     hull = 3;
@@ -37,8 +44,10 @@ void init(unsigned seed, int kit) {
     // most one track per row, even on the faster express route.
     int safe = 1;
     for (int i = 0; i < Rows; ++i) {
-        if (i > 0 && (i < Section || roll(4))) safe = safe == 1 ? roll(2) * 2 : 1;
-        stamps[i] = i % 6 == 4 ? safe : -1;
+        const int level = i / Section;
+        if (i > 0 && (level == 0 || roll(4))) safe = safe == 1 ? roll(2) * 2 : 1;
+        stamps[i] = (i % Section + 1) % SealSpacing[level] == 0 ? safe : -1;
+        if (stamps[i] >= 0) ++totalSeals;
         for (int lane = 0; lane < 3; ++lane) {
             if (stamps[i] >= 0) track[i][lane] = Barrier;
             else if (lane == safe) track[i][lane] = Ticket;
@@ -56,6 +65,9 @@ int lane() { return target; }
 int row() { return passed; }
 int rows() { return Rows; }
 int total() { return Gap * Rows; }
+int level() { return stage + 1; }
+int levels() { return Levels; }
+int sealCount() { return totalSeals; }
 int collected() { return tickets; }
 int lives() { return hull; }
 int chain() { return streak; }
@@ -87,6 +99,7 @@ int hurdleSoon() {
 void route(int choice) {
     if (!station || outcome || (choice != 1 && choice != 2)) return;
     zone = nextDistrict(choice);
+    ++stage;
     station = false;
     express = choice == 2;
     shield = !express;
@@ -167,7 +180,7 @@ void tick(double dt) {
         if (passed == Rows) {
             points += hull * 500;
             awards |= 4;
-            if (expressLegs == 2) awards |= 16;
+            if (expressLegs == Levels - 1) awards |= 16;
             outcome = 1;
         } else {
             station = true;

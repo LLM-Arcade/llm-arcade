@@ -78,6 +78,39 @@ test("originals add playable cabinets and valid achievement slugs without replac
   } finally { await app.runtime.dispose(); }
 });
 
+test("ten-level catalog upgrades preserve old runs and accept the new finishing scores", async () => {
+  const app = await fixture({ catalog: true, accounts: false });
+  try {
+    const statements = await schemaStatements(["originals.sql"]);
+    const seed = () => app.db.batch(statements.map(({ sql }) => app.db.prepare(sql)));
+    await seed();
+    const guest = cookies(await app.post("/api/auth/guest", {}));
+    const me = (await (await app.request("/api/me", { headers: { Cookie: guest } })).json()).data;
+    const games = [["cinder-run", 20000, 69360], ["canyon-courier", 30000, 66450], ["lantern-grove", 10000, 7000]];
+    for (const [slug, cap] of games) {
+      await app.db.prepare("UPDATE games SET score_cap = ?, description = 'Old route' WHERE slug = ?").bind(cap, slug).run();
+    }
+    await app.db.prepare("UPDATE achievements SET description = 'Old goal' WHERE id = 'grove-clear'").run();
+    await seed();
+    for (const [slug, , score] of games) {
+      const { data: game } = await (await app.request(`/api/games/${slug}`)).json();
+      assert.match(game.description, /\b10\b/);
+      assert.equal(game.score_cap, slug === "lantern-grove" ? 10000 : 70000);
+      const save = value => app.post("/api/scores", {
+        game_id: game.id, expected_player_id: me.id, run_id: crypto.randomUUID(), score: value,
+      }, guest);
+      assert.equal((await save(game.score_cap + 1)).status, 400);
+      assert.equal((await save(score)).status, 201);
+    }
+    await app.db.prepare("UPDATE games SET score_cap = 80000, status = 'archived' WHERE slug = 'cinder-run'").run();
+    await seed();
+    const cart = await app.db.prepare("SELECT score_cap, status FROM games WHERE slug = 'cinder-run'").first();
+    assert.deepEqual(cart, { score_cap: 80000, status: "archived" });
+    assert.match((await app.db.prepare("SELECT description FROM achievements WHERE id = 'grove-clear'").first()).description, /10 groves/);
+    assert.equal((await app.db.prepare("SELECT count(*) AS n FROM scores WHERE user_id = ?").bind(me.id).first()).n, 3);
+  } finally { await app.runtime.dispose(); }
+});
+
 test("originals reject conflicting game and medal identities and roll back the entire batch", async () => {
   const app = await fixture({ catalog: true, accounts: false });
   try {

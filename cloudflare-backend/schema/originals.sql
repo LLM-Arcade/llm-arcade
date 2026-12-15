@@ -5,13 +5,15 @@
 -- mismatches deliberately fail the existing NOT NULL constraint on slug.
 INSERT INTO games (id, slug, title, era, genre, description, controls, track, status, featured, score_cap, art_url, created_at, data_origin) VALUES
   ('original:dead-end-depot', 'dead-end-depot', 'Dead End Depot', 'Original', '3D Zombie shooter', 'Fight endless waves across five rail districts. Earn starting kits, stack perks and choose which boss to face after the Bellkeeper.', 'Drag to fire or use arrows and Space. A/D sidestep, Q switches modes, E pulses. During warnings: hit Bellkeeper three times, dodge Switchjack or hit Stoker with Fan. Pulse counters all three. Tap choices or press 1–4.', 'A', 'published', 1, 99999999, '/assets/games/dead-end-depot.png', '2026-12-14T01:00:00Z', 'new'),
-  ('original:cinder-run', 'cinder-run', 'Cinder Run', 'Original', '3D Arcade racing', 'Take a runaway cart through three of five districts. Collect tickets and airborne seals to unlock a starting shield or a bigger seal bonus.', 'A/D or arrows change tracks. Space or up jumps striped hurdles. Choose Local (1) for a shield or Express (2) for double ticket points on a faster route. Touch buttons work too.', 'A', 'published', 1, 20000, '/assets/games/cinder-run.png', '2026-12-14T01:00:00Z', 'new'),
-  ('original:canyon-courier', 'canyon-courier', 'Canyon Courier', 'Original', 'Flight', 'Fly the canyon mail route. Collect letters, dodge storm clouds and bank your cargo at the green post rings.', 'Tap a flight lane or use ↑ and ↓ to switch altitude. Carry more letters for bigger deliveries. Three storm strikes end the flight.', 'A', 'published', 1, 30000, '/assets/games/canyon-courier.png', '2026-12-14T00:00:00Z', 'new'),
-  ('original:lantern-grove', 'lantern-grove', 'Lantern Grove', 'Original', 'Puzzle', 'Turn the branches to carry light from the golden seed to every lantern in five moonlit groves.', 'Tap a tile to rotate it clockwise. Use the arrow keys to move and Space to turn. Light every tile before you run out of turns.', 'A', 'published', 1, 10000, '/assets/games/lantern-grove.png', '2026-12-14T00:00:00Z', 'new')
+  ('original:cinder-run', 'cinder-run', 'Cinder Run', 'Original', '3D Arcade racing', 'Ride 10 levels across five districts. Collect tickets and 34 airborne seals on the 4,000 m line.', 'A/D or arrows change tracks. Space or up jumps striped hurdles. Choose Local (1) for a shield or Express (2) for double ticket points on a faster route. Touch buttons work too.', 'A', 'published', 1, 70000, '/assets/games/cinder-run.png', '2026-12-14T01:00:00Z', 'new'),
+  ('original:canyon-courier', 'canyon-courier', 'Canyon Courier', 'Original', 'Flight', 'Fly 10 mail routes from Mailbox Mesa to Sunset Station. Meet each delivery target before the last green ring.', 'Tap Start or press Space. Tap a lane or use ↑ and ↓. Collect letters and fly through green rings to deliver. Storms cost a heart and your cargo. Recover one heart between flights.', 'A', 'published', 1, 70000, '/assets/games/canyon-courier.png', '2026-12-14T00:00:00Z', 'new'),
+  ('original:lantern-grove', 'lantern-grove', 'Lantern Grove', 'Original', 'Puzzle', 'Connect every lantern in 10 moonlit groves. The boards grow from 4×4 to 5×5 after grove five.', 'Tap a tile to rotate it clockwise. Use the arrow keys to move and Space to turn. Light every tile before you run out of turns.', 'A', 'published', 1, 10000, '/assets/games/lantern-grove.png', '2026-12-14T00:00:00Z', 'new')
 ON CONFLICT(id) DO UPDATE SET
   slug = CASE WHEN games.track = 'A' AND games.created_by IS NULL AND games.slug = excluded.slug THEN games.slug END,
-  description = CASE WHEN games.id IN ('original:dead-end-depot', 'original:cinder-run') THEN excluded.description ELSE games.description END,
-  controls = CASE WHEN games.id IN ('original:dead-end-depot', 'original:cinder-run') THEN excluded.controls ELSE games.controls END;
+  description = excluded.description, controls = excluded.controls,
+  score_cap = CASE WHEN (games.id = 'original:cinder-run' AND games.score_cap = 20000)
+    OR (games.id = 'original:canyon-courier' AND games.score_cap = 30000)
+    THEN excluded.score_cap ELSE games.score_cap END;
 
 INSERT INTO achievements (id, game_id, slug, name, description, hint, xp, sort_order) VALUES
   ('depot-first', 'original:dead-end-depot', 'night-shift', 'Night shift', 'Survive the first wave.', 'Clear the platform.', 25, 1),
@@ -21,14 +23,15 @@ INSERT INTO achievements (id, game_id, slug, name, description, hint, xp, sort_o
   ('depot-chain', 'original:dead-end-depot', 'twenty-deep', 'Twenty deep', 'Chain twenty defeats without taking damage.', 'Use Fan and save a pulse for a big group.', 100, 5),
   ('cinder-ticket', 'original:cinder-run', 'fare-paid', 'Fare paid', 'Collect ten tickets.', 'Follow the brass tickets.', 25, 1),
   ('cinder-air', 'original:cinder-run', 'air-time', 'Air time', 'Clear five hurdles.', 'Jump the striped barriers.', 50, 2),
-  ('cinder-finish', 'original:cinder-run', 'terminus', 'Terminus', 'Finish the line.', 'Travel 1,200 metres.', 100, 3),
+  ('cinder-finish', 'original:cinder-run', 'terminus', 'Terminus', 'Finish all 10 levels.', 'Travel 4,000 metres.', 100, 3),
   ('cinder-seals', 'original:cinder-run', 'stamp-book', 'Stamp book', 'Collect five airborne seals in one trip.', 'Jump through the red seal above a hurdle.', 50, 4),
-  ('cinder-express', 'original:cinder-run', 'no-brakes', 'No brakes', 'Finish with two Express legs.', 'Choose Express at both stops.', 125, 5),
+  ('cinder-express', 'original:cinder-run', 'no-brakes', 'No brakes', 'Finish with nine Express legs.', 'Choose Express at every stop.', 125, 5),
   ('courier-first', 'original:canyon-courier', 'first-post', 'First post', 'Deliver at least one letter.', 'Fly through a green post ring with mail.', 25, 1),
   ('courier-full', 'original:canyon-courier', 'full-bag', 'Full bag', 'Deliver six letters at once.', 'Skip a ring and keep collecting.', 50, 2),
-  ('courier-clear', 'original:canyon-courier', 'sunset', 'Before sunset', 'Finish the route.', 'Survive all ten post rings.', 100, 3),
+  ('courier-clear', 'original:canyon-courier', 'sunset', 'Before sunset', 'Finish all 10 flights.', 'Meet every delivery target and reach Sunset Station.', 100, 3),
   ('grove-first', 'original:lantern-grove', 'first-light', 'First light', 'Light the first grove.', 'Connect every tile to the seed.', 25, 1),
   ('grove-clean', 'original:lantern-grove', 'light-touch', 'Light touch', 'Finish a grove in the minimum planned turns.', 'Plan the route before turning.', 50, 2),
-  ('grove-clear', 'original:lantern-grove', 'dawn', 'Dawn', 'Light all five groves.', 'Complete the last grove.', 100, 3)
-ON CONFLICT(id) DO UPDATE SET slug = NULL
-WHERE achievements.game_id <> excluded.game_id OR achievements.slug <> excluded.slug;
+  ('grove-clear', 'original:lantern-grove', 'dawn', 'Dawn', 'Light all 10 groves.', 'Complete the last grove.', 100, 3)
+ON CONFLICT(id) DO UPDATE SET
+  slug = CASE WHEN achievements.game_id = excluded.game_id AND achievements.slug = excluded.slug THEN achievements.slug END,
+  description = excluded.description, hint = excluded.hint;

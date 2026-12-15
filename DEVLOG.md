@@ -1479,3 +1479,25 @@ until the user signs in on llmarcade.fun in the driven browser.
   Chrome failed to initialize Crashpad in the Windows sandbox. A guarded
   production sample still saw A1 and A5 differences and no arcade cookie.
   Vercel preview still redirected to SSO.
+
+## Ten levels or endless (2026-12-14)
+
+- Jeff pushed `ff6a74b`. GitHub run `49441071267` passed and the two
+  independent re-reviews approved that revision. The following changes
+  are newer and need their own hosted checks.
+- Left Dead End Depot endless. Extended Cinder Run to ten 400 m levels,
+  with nine forks and a different jump cadence and speed curve per leg.
+  Canyon Courier now pauses for ten flight briefings with quotas, denser
+  storms, and one heart restored between flights. Lantern Grove expands
+  to 5×5 for the second set of five boards. Turn budgets are based on
+  the generated solution with a nonnegative allowance on every board.
+- Retained the existing game and medal IDs. Updated finish requirements
+  and raised the two stock score caps to 70,000. Tested reseeding, custom
+  limits, saved scores, publication settings and rejection above the cap
+  against disposable D1. All 30 backend tests and both audits passed.
+- Zig 0.14.1 reproduced all four Wasm modules. Exercised all 512 cart
+  route combinations at 24 FPS and solved 10,000 visible puzzle boards.
+  Chrome tested keyboard/touch, pause, replay and mobile/desktop layouts.
+  Automated play on local D1 recorded one final score per completed game:
+  Canyon Courier 66,450 and Cinder Run 65,960 with accelerated frame times,
+  Lantern Grove 7,000 with DOM tile input. No hosted data changed.

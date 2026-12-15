@@ -1,7 +1,7 @@
 #pragma once
 
-// District indices match districts.ts. The cart ends after two forks;
-// Depot can return to Redrock and start another circuit.
+// District indices match districts.ts. Local cycles through three stops,
+// while Express alternates between the two mountain passes.
 namespace {
 enum District { Redrock, Hollow, Works, Saltwind, Ember };
 int destination(int fork, int choice) {

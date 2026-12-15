@@ -246,23 +246,28 @@ test("depot: dodging a lone Switchjack still protects the player but cannot farm
   assert.equal(g.firstCounter(), 0);
 });
 
+const stations = Array.from({ length: 9 }, (_, i) => (i + 1) * 400);
+
 function ride(g, dt, choice, crashRows = []) {
   g.steer(1);
   const stops = [];
-  for (let frame = 0; frame < 4200 && !g.result(); ++frame) {
+  for (let frame = 0; frame < 300 / dt && !g.result(); ++frame) {
     if (g.atStation()) {
       const distance = g.travelled();
       stops.push(distance);
+      assert.equal(g.level(), stops.length);
+      assert.equal(g.medals() & (4 | 16), 0, "no finish medals at an intermediate station");
       g.steer(0);
       g.jump();
       g.route(0);
       g.tick(.1);
       assert.equal(g.travelled(), distance);
       assert.equal(g.atStation(), 1);
-      const line = Array.isArray(choice) ? choice[stops.length - 1] : choice;
-      const next = stops.length + (line === 2 ? 2 : 0);
+      const line = Array.isArray(choice) ? choice[(stops.length - 1) % choice.length] : choice;
+      const next = line === 2 ? (stops.length % 2 ? 3 : 4) : stops.length % 3;
       assert.equal(g.nextDistrict(line), next);
       g.route(line);
+      assert.equal(g.level(), stops.length + 1);
       assert.equal(g.district(), next);
       assert.equal(g.fast(), Number(line === 2));
       assert.equal(g.protectedCart(), Number(line === 1));
@@ -288,15 +293,19 @@ test("cinder: local and express routes, seals, jump cues, idle losses and replay
       g.init(seed);
       g.tick(.1);
       assert.equal(g.travelled(), 0);
-      assert.deepEqual(ride(g, 1 / (seed % 2 ? 60 : 25), choice), [400, 800]);
+      assert.equal(g.level(), 1);
+      assert.equal(g.levels(), 10);
+      assert.deepEqual(ride(g, 1 / (seed % 2 ? 60 : 25), choice), stations);
       assert.equal(g.result(), 1);
-      assert.equal(g.travelled(), 1200);
+      assert.equal(g.level(), 10);
+      assert.equal(g.travelled(), 4000);
       assert.equal(g.lives(), 3);
-      assert.equal(g.collected(), 50);
-      assert.equal(g.cleared(), 10);
-      assert.equal(g.stamped(), 10);
-      assert.equal(g.cleanCount(), 3);
-      assert.equal(g.score(), choice === 1 ? 13400 : 18680);
+      assert.equal(g.collected(), 166);
+      assert.equal(g.cleared(), 34);
+      assert.equal(g.stamped(), g.sealCount());
+      assert.equal(g.sealCount(), 34);
+      assert.equal(g.cleanCount(), 10);
+      assert.equal(g.score(), choice === 1 ? 42280 : 65960);
       assert.equal(g.medals(), choice === 1 ? 15 : 31);
       assert.equal(g.hurdleSoon(), 0);
     }
@@ -313,27 +322,28 @@ test("cinder: a starting shield, mixed lines and the Postmaster maximum stay wit
   const g = load("cinder-run");
   g.init(17, 1);
   assert.equal(g.protectedCart(), 1);
-  assert.deepEqual(ride(g, .02, [1, 2], [4, 5]), [400, 800]);
+  assert.deepEqual(ride(g, .02, [1, 2], [4, 5]), stations);
   assert.equal(g.saves(), 1);
   assert.equal(g.lives(), 2);
-  assert.equal(g.district(), 4);
+  assert.equal(g.district(), 0);
   g.init(17, 2);
   assert.equal(g.protectedCart(), 0);
   assert.equal(g.sealPoints(), 275);
   ride(g, .02, 2);
-  assert.equal(g.score(), 19680);
+  assert.equal(g.score(), 69360);
   g.init(17);
   assert.equal(g.sealPoints(), 175);
   ride(g, .02, [2, 1]);
-  assert.equal(g.district(), 2);
-  assert.equal(g.expressCount(), 1);
+  assert.equal(g.district(), 3);
+  assert.equal(g.expressCount(), 5);
+  assert.equal(g.medals() & 16, 0);
 });
 
 test("cinder: a fatal last obstacle stops the recap at the finish without a victory", () => {
   const g = load("cinder-run");
   for (const fps of [24, 30, 60]) {
     g.init(12);
-    assert.deepEqual(ride(g, 1 / fps, 2, [20, 21, 59]), [400, 800]);
+    assert.deepEqual(ride(g, 1 / fps, 2, [20, 21, g.rows() - 1]), stations);
     assert.equal(g.result(), -1);
     assert.equal(g.travelled(), g.total());
     assert.equal(g.medals() & (4 | 16), 0);
@@ -343,11 +353,11 @@ test("cinder: a fatal last obstacle stops the recap at the finish without a vict
 test("cinder: a shield lasts one hit, including on a checkpoint or the finish", () => {
   const g = load("cinder-run");
   g.init(12);
-  assert.deepEqual(ride(g, .02, 1, [39, 59]), [400, 800]);
+  assert.deepEqual(ride(g, .02, 1, [39, g.rows() - 1]), stations);
   assert.equal(g.result(), 1);
   assert.equal(g.saves(), 2);
   assert.equal(g.lives(), 3);
-  assert.equal(g.cleanCount(), 1);
+  assert.equal(g.cleanCount(), 8);
   g.init(12);
   ride(g, .02, 1, [20, 21]);
   assert.equal(g.lives(), 2);
@@ -358,52 +368,96 @@ test("cinder: a shield lasts one hit, including on a checkpoint or the finish", 
   assert.equal(g.saves(), 0);
 });
 
-test("courier: full deliveries, storms, replay and terminal state", () => {
+function flight(g, dt, target) {
+  const level = g.level();
+  assert.equal(g.playing(), 0);
+  assert.equal(g.gates(), 0);
+  assert.equal(g.banked(), 0);
+  g.steer(0);
+  g.tick(.1);
+  assert.equal(g.lane(), 1);
+  assert.equal(g.gates(), 0);
+  g.takeOff();
+  for (let t = 0; t < 45 / dt && g.playing(); ++t) {
+    const gate = g.gates();
+    const wanted = target(gate);
+    const lane = [0, 1, 2].find(l => g.item(gate, l) === wanted);
+    assert.notEqual(lane, undefined);
+    g.steer(lane);
+    g.tick(dt);
+  }
+  assert.ok(g.result() || g.level() === level + 1);
+}
+
+test("courier: ten flights with increasing quotas, full deliveries and one final victory", () => {
   const g = load("canyon-courier");
-  function fly(seed, crash) {
-    g.init(seed);
-    for (let t = 0; t < 4000 && !g.result(); ++t) {
-      const gate = g.gates();
-      const target = gate % 4 !== 3 ? 1 : g.cargo() === 6 ? 3 : 0;
-      const choices = [0, 1, 2].map(lane => g.item(gate, lane));
-      g.steer(choices.indexOf(crash && gate ? 2 : target));
-      g.tick(1 / 60);
-    }
-    assert.equal(g.result(), crash ? -1 : 1);
-    assert.equal(g.lives(), crash ? 0 : 3);
-    assert.equal(g.mail(), crash ? 0 : 30);
-    assert.equal(g.medals(), crash ? 0 : 7);
-    const score = g.score();
-    assert.equal(score, crash ? 25 : 11700);
-    g.tick(0.1);
-    assert.equal(g.score(), score);
-  }
   for (let seed = 1; seed <= 50; seed++) {
-    fly(seed, false);
-    fly(seed, true);
+    g.init(seed);
+    assert.equal(g.levels(), 10);
+    let mail = 0;
+    for (let level = 1; level <= 10; level++) {
+      assert.equal(g.level(), level);
+      assert.equal(g.result(), 0);
+      assert.equal(g.medals() & 4, 0);
+      assert.equal(g.quota(), [3, 4, 6, 6, 8, 9, 10, 10, 12, 15][level - 1]);
+      mail += g.posts() * 3;
+      flight(g, 1 / (seed % 2 ? 60 : 24), gate => gate % 4 !== 3 ? 1 : g.cargo() === 6 ? 3 : 0);
+      assert.equal(g.mail(), mail);
+    }
+    assert.equal(g.result(), 1);
+    assert.equal(g.lives(), 3);
+    assert.equal(g.mail(), 180);
+    assert.equal(g.medals(), 7);
+    g.takeOff();
+    g.tick(0.1);
+    assert.equal(g.score(), 66450);
   }
+});
+
+test("courier: unbanked mail fails the quota, storms cost lives and a cleared flight repairs one", () => {
+  const g = load("canyon-courier");
+  g.init(7);
+  flight(g, .02, gate => gate % 4 === 3 ? 0 : 1);
+  assert.equal(g.result(), -1);
+  assert.equal(g.cargo(), 6);
+  assert.equal(g.mail(), 0);
+  assert.equal(g.medals(), 0);
+  g.init(7);
+  flight(g, .02, gate => gate === 1 || gate === 2 ? 2 : gate % 4 === 3 ? 3 : 1);
+  assert.equal(g.level(), 2);
+  assert.equal(g.lives(), 2);
+  assert.equal(g.medals(), 1);
+  flight(g, .02, gate => gate ? 2 : 1);
+  assert.equal(g.lives(), 0);
+  assert.equal(g.result(), -1);
+  assert.equal(g.medals(), 1);
+  g.init(7);
+  assert.equal(g.level(), 1);
+  assert.equal(g.score(), 0);
+  assert.equal(g.lives(), 3);
 });
 
 // Solve from the visible tiles alone. Prune rotations pointing off the
 // board or disagreeing with the two already-placed neighbors.
 function solve(g) {
+  const side = g.side(), count = side * side;
   const board = [];
   const moves = [];
   function search(i, budget) {
-    if (i === 16) {
+    if (i === count) {
       const reached = new Set([0]);
       for (const at of reached) {
-        [-4, 1, 4, -1].forEach((delta, side) => {
-          if (board[at] & (1 << side)) reached.add(at + delta);
+        [-side, 1, side, -1].forEach((delta, direction) => {
+          if (board[at] & (1 << direction)) reached.add(at + delta);
         });
       }
-      return reached.size === 16;
+      return reached.size === count;
     }
     let mask = g.mask(i);
     for (let n = 0; n <= Math.min(budget, i ? 3 : 0); n++) {
-      if (!!(mask & 1) === !!(board[i - 4] & 4) &&
-          !!(mask & 8) === !!(i % 4 && board[i - 1] & 2) &&
-          !(i % 4 === 3 && mask & 2) && !(i >= 12 && mask & 4)) {
+      if (!!(mask & 1) === !!(board[i - side] & 4) &&
+          !!(mask & 8) === !!(i % side && board[i - 1] & 2) &&
+          !(i % side === side - 1 && mask & 2) && !(i >= count - side && mask & 4)) {
         board[i] = mask;
         moves[i] = n;
         if (search(i + 1, budget - n)) return true;
@@ -413,31 +467,37 @@ function solve(g) {
     }
     return false;
   }
-  assert.ok(search(0, g.remaining() - (7 - g.level())));
+  assert.ok(search(0, g.remaining() - (6 - Math.floor((g.level() - 1) / 2))));
   return moves;
 }
 
-test("grove: five solvable boards per seed, fixed seed tile, loss and replay", () => {
+test("grove: ten solvable boards per seed, 5x5 expansion, fixed seed tile, loss and replay", () => {
   const g = load("lantern-grove");
   for (let seed = 1; seed <= 100; seed++) {
     g.init(seed);
-    for (let level = 1; level <= 5; ++level) {
+    assert.equal(g.levels(), 10);
+    for (let level = 1; level <= 10; ++level) {
+      g.advance();
       assert.equal(g.level(), level);
-      assert.ok(g.lights() < 16);
+      assert.equal(g.side(), level <= 5 ? 4 : 5);
+      const count = g.side() ** 2;
+      assert.ok(g.lights() < count);
       const before = g.remaining();
       g.turn(0);
-      g.turn(16);
+      g.turn(count);
       assert.equal(g.remaining(), before);
       solve(g).forEach((count, index) => {
         for (let n = 0; n < count; n++) g.turn(index);
       });
-      assert.equal(g.lights(), 16);
+      assert.equal(g.lights(), count);
       assert.equal(g.cleared(), 1);
+      assert.equal(g.result(), Number(level === 10));
+      assert.equal(g.medals(), level === 10 ? 7 : 3);
       g.advance();
     }
     assert.equal(g.result(), 1);
     assert.equal(g.medals(), 7);
-    assert.ok(g.score() >= 3500 && g.score() <= 10000);
+    assert.equal(g.score(), 7000);
   }
   g.init(8);
   for (let n = 0; n < 12; n++) g.turn(1);
