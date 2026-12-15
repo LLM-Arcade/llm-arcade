@@ -7,8 +7,8 @@ function load(slug) {
   return new WebAssembly.Instance(new WebAssembly.Module(readFileSync(file))).exports;
 }
 
-function aimNearest(g, aspect) {
-  let nearest = Infinity;
+function aimNearest(g, aspect, range = Infinity) {
+  let nearest = range;
   for (let i = 0; i < g.count(); ++i) {
     if (g.kind(i) <= 0 || g.depth(i) >= nearest) continue;
     nearest = g.depth(i);
@@ -16,6 +16,7 @@ function aimNearest(g, aspect) {
     g.aim(.5 + (g.x(i) - g.position()) / (span * aspect),
       g.horizon() + (g.eye() - 1.83 * g.scale(i)) / span);
   }
+  return nearest < range;
 }
 
 test("depot: unlimited waves, charged pulse, upgrade gate, all medals and a terminal loss", () => {
@@ -200,6 +201,7 @@ test("depot: kits reset, forks change guardians and missed warnings have distinc
       const health = g.hp();
       if (g.warning()) g.tick(.03, 0, 0, 0);
       assert.equal(g.interrupts(), stops + Number(counter));
+      assert.equal(g.firstCounter(), Number(counter));
       assert.equal(g.left(), left + (!counter && route === 2 ? 4 : 0));
       assert.equal(g.hp(), health - (!counter && route === 1 ? 30 : 0));
     }
@@ -207,6 +209,41 @@ test("depot: kits reset, forks change guardians and missed warnings have distinc
   g.init(29);
   assert.equal(g.rank(5) + g.rank(4), 0);
   assert.equal(g.district(), 0);
+});
+
+test("depot: dodging a lone Switchjack still protects the player but cannot farm points", () => {
+  const g = load("dead-end-depot");
+  g.init(29);
+  g.viewport(1.9);
+  for (let wave = 1; wave <= 5; wave++) {
+    g.trigger(1);
+    for (let i = 0; i < 2400 && !g.shop(); i++) {
+      aimNearest(g, 1.9);
+      g.tick(1 / 60, 0, 0, 0);
+    }
+    assert.equal(g.shop(), 1);
+    g.upgrade(1);
+    if (wave === 3) g.route(1);
+  }
+  assert.equal(g.kind(0), 5);
+  // Let the ordinary enemies approach. The guardian stays at least 6.5 away.
+  for (let i = 0; i < 2400 && g.left() > 1; i++) {
+    g.dodge();
+    g.trigger(Number(aimNearest(g, 1.9, 5)));
+    g.tick(1 / 60, 0, 0, 0);
+  }
+  g.trigger(0);
+  assert.equal(g.left(), 1);
+  assert.equal(g.bossHp(), g.bossHealthMax());
+  const score = g.score(), hp = g.hp(), stops = g.interrupts();
+  for (let i = 0; i < 6000; i++) {
+    g.dodge();
+    g.tick(.1, 0, 0, 0);
+  }
+  assert.ok(g.interrupts() > stops + 100);
+  assert.equal(g.hp(), hp);
+  assert.equal(g.score(), score);
+  assert.equal(g.firstCounter(), 0);
 });
 
 function ride(g, dt, choice, crashRows = []) {
@@ -290,6 +327,17 @@ test("cinder: a starting shield, mixed lines and the Postmaster maximum stay wit
   ride(g, .02, [2, 1]);
   assert.equal(g.district(), 2);
   assert.equal(g.expressCount(), 1);
+});
+
+test("cinder: a fatal last obstacle stops the recap at the finish without a victory", () => {
+  const g = load("cinder-run");
+  for (const fps of [24, 30, 60]) {
+    g.init(12);
+    assert.deepEqual(ride(g, 1 / fps, 2, [20, 21, 59]), [400, 800]);
+    assert.equal(g.result(), -1);
+    assert.equal(g.travelled(), g.total());
+    assert.equal(g.medals() & (4 | 16), 0);
+  }
 });
 
 test("cinder: a shield lasts one hit, including on a checkpoint or the finish", () => {

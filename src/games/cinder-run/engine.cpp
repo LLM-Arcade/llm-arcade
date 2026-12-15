@@ -152,6 +152,7 @@ void tick(double dt) {
         }
         if (!blocked) streak = 0;
         if (!hull) {
+            distance = passed * Gap;
             outcome = -1;
             return;
         }

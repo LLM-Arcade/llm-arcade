@@ -13,7 +13,7 @@ struct Zombie {
 };
 Zombie mob[Capacity];
 int waveNumber, pending, alive, kills, health, charge, chain, longest, power, haste;
-int siphon, stasis, capacitor, bosses, stops, bellHits, bossMax, fanKills, zone;
+int siphon, stasis, capacitor, bosses, stops, waveStops, bellHits, bossMax, fanKills, zone;
 double bellDelay, bellTimer, frozen, silenced, markedX;
 double clockTime, spawnDelay, nextShot, hurt, immunity, pulseTime, chainTime, spark;
 double aimX, aimY, playerX, horizontal, vertical, shotFlash;
@@ -48,7 +48,9 @@ void interrupt() {
     bellDelay = 3;
     silenced = 1;
     ++stops;
-    addPoints(150);
+    // A lone Switchjack can be dodged forever. Only the first counter
+    // against each guardian pays; later counters still avert the attack.
+    if (++waveStops == 1) addPoints(150);
 }
 
 // All guardians reserve slot zero. Switchjack marks where you stood at
@@ -100,7 +102,7 @@ void beginWave() {
     nextShot = shotFlash = hurt = immunity = pulseTime = spark = 0;
     bellTimer = frozen = silenced = 0;
     bellDelay = 1.25;
-    bellHits = bossMax = 0;
+    waveStops = bellHits = bossMax = 0;
     playerX = 0;
     if (waveNumber % 3 == 0) {
         bossMax = 34 + waveNumber * 6;
@@ -256,6 +258,7 @@ int bossHp() { return bossLife(); }
 int bossHealthMax() { return bossMax; }
 int defeated() { return bosses; }
 int interrupts() { return stops; }
+int firstCounter() { return waveStops == 1; }
 double warning() { return bellTimer; }
 int hitsNeeded() { return InterruptHits - bellHits; }
 double silence() { return silenced; }

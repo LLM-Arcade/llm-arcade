@@ -32,6 +32,7 @@ export interface Depot extends Engine {
   bossHealthMax(): number;
   defeated(): number;
   interrupts(): number;
+  firstCounter(): number;
   warning(): number;
   hitsNeeded(): number;
   silence(): number;
@@ -118,7 +119,7 @@ function BossBar({ game: g }: { game: Depot }) {
       <div className="h-full bg-[#ff723d]" style={{ width: `${100 * g.bossHp() / g.bossHealthMax()}%` }} />
     </div>
     {(warning || g.silence() > 0) && <p className="mt-1 text-center text-[11px] font-bold leading-tight text-[#ffdb77] sm:text-sm">
-      {warning ? `${counter} · ${g.warning().toFixed(1)}s` : "Countered! +150"}
+      {warning ? `${counter} · ${g.warning().toFixed(1)}s` : g.firstCounter() ? "Countered! +150" : "Countered!"}
     </p>}
   </div>;
 }
