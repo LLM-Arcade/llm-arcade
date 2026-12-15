@@ -5,6 +5,13 @@ Local setup: `README.md`. Decision history: `DEVLOG.md`.
 
 ## Current state
 
+**Dead Air (2026-12-15).** A fifth new game: a first-person vector game where
+only what is on camera is solid. It is a Track B file built from its own
+repository; see `README.md`. Its row, three medals and cover are in
+`originals.sql` with the other four, so the local catalog has **19 playable
+games plus Lastwatch**. Jeff approved publishing all five games and the
+redesign together, and keeping Dead End Depot endless.
+
 **Ten-level release candidate (2026-12-14, local).** Canyon Courier has ten
 flights with delivery goals and storm damage. Lantern Grove has ten puzzles,
 moving from 4×4 to 5×5 on the sixth. Cinder Run has ten 400 m levels and
@@ -21,7 +28,7 @@ at `/game/dead-end-depot` and `/game/cinder-run` or use `/dev/<slug>` for
 unscored play. Both use C++/Wasm, WebGL 2 and the shared instanced Three.js
 set in `src/games/rail-yard/`. Art is editable SVG, not generated imagery.
 
-The local D1 catalog now has **18 playable games plus Lastwatch**. The
+Before Dead Air the local D1 catalog had 18 playable games plus Lastwatch. The
 idempotent `cloudflare-backend/schema/originals.sql` contains all four new
 games and sixteen achievements. Reapplying it updates matching descriptions,
 controls, medal hints and the two original race/flight caps. See `README.md`
@@ -51,15 +58,13 @@ module matches the tested bundle. A preview API guest saved a score and
 reloaded an unlocked kit; the Vercel UI still needs an SSO-authorized
 playtest. Do not reinitialize D1 or point the preview at production.
 
-**Next:** publish the ten-level revision to #7 and recheck CI and reviews. Both
-independent reviewers approved the key-only [PR #8](https://github.com/LLM-Arcade/llm-arcade/pull/8)
-at `79de9c2`. Do not run #8's legacy verifier against live. After the
-separate key lands, bring `dev` into #7 and use the corrected verifier
-with the pinned key and fresh receipts. The game branch does not edit
-the key. The old live home/signup headings and Lastwatch link count still
-fail A1/A5; the guarded 11-route smoke also blocked a Clerk probe.
-No waivers. Verify Vercel's Production Branch directly
-before opening the `dev` → `prod` PR.
+**Next:** [PR #8](https://github.com/LLM-Arcade/llm-arcade/pull/8) is merged and
+`dev` is in #7, which passed CI and review at `bc3bf27`. Merge #7, then Dead
+Air, into `dev`. Release with the `README.md` order: back up production D1,
+add `rail-loadouts.sql`, deploy the Worker, promote `dev` to `prod`, then
+apply `originals.sql` in one batch. Finish with a fresh guest playtest and
+the verifier. Verify Vercel's Production Branch directly before opening
+the `dev` → `prod` PR. No waivers.
 
 ## Historical notes (not current setup instructions)
 

@@ -11,7 +11,7 @@ const publicPath = pathOf(PUBLIC);
 
 const lineup = readFileSync(new URL("src/data/launch-lineup.ts", ROOT), "utf8");
 const slugs = [...lineup.matchAll(/\bslug:\s*"([^"]+)"/g)].map((match) => match[1]);
-if (!slugs.includes("run-n-gunner")) slugs.push("run-n-gunner");
+for (const slug of ["run-n-gunner", "dead-air"]) if (!slugs.includes(slug)) slugs.push(slug);
 for (const name of readdirSync(new URL("src/games/", ROOT))) {
   if (existsSync(new URL(`src/games/${name}/engine.cpp`, ROOT)) && !slugs.includes(name)) slugs.push(name);
 }

@@ -1501,3 +1501,28 @@ until the user signs in on llmarcade.fun in the driven browser.
   Automated play on local D1 recorded one final score per completed game:
   Canyon Courier 66,450 and Cinder Run 65,960 with accelerated frame times,
   Lantern Grove 7,000 with DOM tile input. No hosted data changed.
+
+## Dead Air joins the floor (2026-12-15)
+
+- Jeff asked for DEAD AIR · Sign-Off as an extra game with a card that fits
+  the others, then approved releasing it with the redesign and the four
+  new games. Dead End Depot stays endless.
+- Shipped the game's portable build as a Track B cabinet. It posts
+  `ARCADE_READY`, three medals and one score to an exact parent origin.
+  The score waits for the player to press POST SCORE, because the results
+  panel would otherwise cover the sign-off card.
+- Catalog games may now capture the mouse (`allow-pointer-lock`); uploaded
+  games keep the old sandbox. The frame takes keyboard focus when it
+  reports ready. Nothing else in the sandbox changed.
+- `originals.sql` now carries `score_label` and `html_path`. Its slug check
+  compares the row's own track, so a Track B row survives a reseed and a
+  Track A squatter still aborts the batch. Covered by the catalog test.
+- Discarded a first cover made with image generation: it broke the
+  handcrafted-art rule. Redrew it as flat SVG with a 640 px PNG export.
+- Played the full route inside the game page at 1280x900 and 390x844: guest
+  card, mouse capture, pause, sign-off, $653 saved, three medals, replay. A
+  touch-emulated pass checked menus, the stick and pause. The other four
+  also passed full runs at both sizes: Canyon Courier 66,450, Cinder Run
+  65,960, Lantern Grove 7,000, Dead End Depot 37,170 at wave 8.
+- All of this ran in Chrome against disposable local D1. No physical phone
+  was used.

@@ -11,6 +11,7 @@ const summaries: Record<string, string> = {
   "original:dead-end-depot": "Survive endless waves. Choose your route and face three bosses.",
   "original:cinder-run": "Race through 10 levels. Take the Express for double ticket points.",
   "original:canyon-courier": "Beat the storms and deliver the mail on 10 canyon flights.",
+  "original:dead-air": "Only what is on camera is real. Cut between eight cameras to escape.",
   "original:lantern-grove": "Light 10 moonlit groves, from small clearings to sprawling forests.",
 };
 
