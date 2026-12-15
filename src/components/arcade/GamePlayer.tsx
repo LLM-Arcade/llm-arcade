@@ -176,7 +176,11 @@ const GamePlayer = ({ game }: { game: Game }) => {
   }, [user, game.slug]);
 
   useArcadeBridge(iframeRef, game.score_cap, {
-    onReady: () => setPhase((p) => (p === "loading" ? "playing" : p)),
+    onReady: () => {
+      setPhase((p) => (p === "loading" ? "playing" : p));
+      // Send keys to the game, not the page, as soon as it can take them.
+      iframeRef.current?.focus({ preventScroll: true });
+    },
     onScore: handleGameOver,
     onAchievement: handleAchievement,
   });
@@ -310,7 +314,8 @@ const GamePlayer = ({ game }: { game: Game }) => {
             <iframe
               ref={iframeRef}
               src={game.html_path}
-              sandbox="allow-scripts"
+              // Mouse look needs pointer lock. Player uploads never get it.
+              sandbox={game.created_by ? "allow-scripts" : "allow-scripts allow-pointer-lock"}
               title={game.title}
               className="h-full w-full border-0"
             />
@@ -422,7 +427,7 @@ const GamePlayer = ({ game }: { game: Game }) => {
               <span className="sr-only">Sandboxed game</span>
             </TooltipTrigger>
             <TooltipContent className="rounded-xl">
-              Uploaded game — runs in an isolated sandbox.
+              {game.created_by ? "Uploaded game — runs" : "Runs"} in an isolated sandbox.
             </TooltipContent>
           </Tooltip>
         )}

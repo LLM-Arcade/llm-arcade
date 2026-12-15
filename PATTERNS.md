@@ -126,6 +126,8 @@ and matches the exception AI_RULES already carves out for maze walls.
 
 A Track B cabinet is one file at `public/games/<slug>.html`, capped at 5 MB,
 loaded into `<iframe sandbox="allow-scripts">` with no `allow-same-origin`
+(catalog games also get `allow-pointer-lock`; uploads, which have
+`created_by` set, never do)
 (`GamePlayer.tsx:270`). Top to bottom: `<style>` with a fixed canvas layout
 and touch-pad CSS gated by `@media (pointer: coarse)`
 (`public/games/rockbuster.html:18`), an

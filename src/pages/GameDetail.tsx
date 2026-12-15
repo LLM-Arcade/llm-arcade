@@ -154,7 +154,7 @@ const GameDetail = () => {
                     <p className="mt-1.5 text-sm leading-relaxed">
                       {game.track === "A"
                         ? `Built in-repo as a platform game by ${game.ai_credit}. Zero human-written code.`
-                        : `Self-contained build by ${game.ai_credit}, submitted through the upload pipeline and run in an isolated sandbox. It talks to the platform through the Arcade SDK only.`}
+                        : `Self-contained build by ${game.ai_credit}, ${game.created_by ? "submitted through the upload pipeline and " : ""}run in an isolated sandbox. It talks to the platform through the Arcade SDK only.`}
                     </p>
                   </div>
                   <div>

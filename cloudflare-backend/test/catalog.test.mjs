@@ -66,15 +66,20 @@ test("originals add playable cabinets and valid achievement slugs without replac
       ["lantern-grove", ["first-light", "light-touch", "dawn"]],
       ["dead-end-depot", ["night-shift", "century", "last-train", "bell-breaker", "twenty-deep"]],
       ["cinder-run", ["fare-paid", "air-time", "terminus", "stamp-book", "no-brakes"]],
+      ["dead-air", ["first-sign-off", "clean-signal", "prime-time"]],
     ]) {
       const { data: game } = await (await app.request(`/api/games/${slug}`)).json();
       assert.equal(game.status, "published");
       assert.equal(game.play_count, slug === "canyon-courier" ? 1 : 0);
       await access("../public" + game.art_url);
+      if (game.track === "B") {
+        const html = await readFile("../public" + game.html_path, "utf8");
+        for (const medal of medals) assert.ok(html.includes(medal), `${slug} never unlocks ${medal}`);
+      } else assert.equal(game.html_path, null);
       const response = await app.post("/api/community/rpc", { name: "get_game_achievements", args: { p_game_id: game.id } });
       assert.deepEqual((await response.json()).data.map(row => row.slug), medals);
     }
-    assert.equal((await app.db.prepare("SELECT count(*) AS n FROM games").first()).n, 19);
+    assert.equal((await app.db.prepare("SELECT count(*) AS n FROM games").first()).n, 20);
   } finally { await app.runtime.dispose(); }
 });
 
@@ -121,7 +126,7 @@ test("originals reject conflicting game and medal identities and roll back the e
       VALUES (?, ?, 'Other', 'Original', ?, 'archived', 99, '2026-12-14', 'new')`);
     for (const [id, slug, track] of [
       ["original:lantern-grove", "unrelated", "A"], ["original:cinder-run", "cinder-run", "B"],
-      ["another-id", "dead-end-depot", "A"],
+      ["another-id", "dead-end-depot", "A"], ["original:dead-air", "dead-air", "A"],
     ]) {
       await insertGame.bind(id, slug, track).run();
       await assert.rejects(seed, /constraint failed/i);

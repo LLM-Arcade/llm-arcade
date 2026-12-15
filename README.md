@@ -1,7 +1,8 @@
 # LLM Arcade
 
-React hosts the arcade. Each new game has a C++20 engine compiled to WebAssembly,
-hand-authored vector artwork, and a small React view. Players and the catalog
+React hosts the arcade. New in-house games have a C++20 engine compiled to
+WebAssembly, hand-authored vector artwork and a small React view. Games built
+elsewhere ship as one sandboxed HTML file. Players and the catalog
 use one same-origin `/api` served by a Cloudflare Worker and D1. A guest card
 needs no sign-up; Clerk is optional for cross-device accounts.
 
@@ -31,10 +32,10 @@ Vite alone does not serve the API.
 | Cinder Run | [/game/cinder-run](http://localhost:8080/game/cinder-run) | Switch tracks with A/D or ←/→ and jump with Space or ↑. Pick Local (1) or Express (2) at each stop. Touch buttons do the same. |
 | Canyon Courier | [/game/canyon-courier](http://localhost:8080/game/canyon-courier) | Start each flight with Space or tap Start. Tap a lane or use ↑/↓. Deliver up to six letters through a green post ring. |
 | Lantern Grove | [/game/lantern-grove](http://localhost:8080/game/lantern-grove) | Tap a branch to rotate clockwise, or use arrows and Space. Connect every tile to the seed in ten groves. |
+| Dead Air | [/game/dead-air](http://localhost:8080/game/dead-air) | WASD moves, the mouse looks, Space jumps and E uses. Aim at a red camera lamp and right-click to cut to it. Left-click fires. Touch and gamepad work too. |
 
-`P` pauses and `M` mutes each game. The two 3D games require WebGL 2.
-`/dev/<slug>` plays a cabinet without
-submitting its score. `/games` includes the existing TypeScript and sandboxed
+`P` pauses and `M` mutes each game. The two rail-yard games require WebGL 2.
+`/dev/<slug>` plays a React cabinet without submitting its score. `/games` includes the existing TypeScript and sandboxed
 HTML games too.
 
 ### Runs and progression
@@ -77,6 +78,16 @@ always available. `/dev/<slug>` skips the locker and uses the standard kit.
   and 34 seals on a perfect all-Express run earns 65,960 with the standard
   kit or 69,360 with Postmaster.
 
+### Dead Air
+
+`public/games/dead-air.html` is the built, self-contained release of a separate
+TypeScript project. Don't edit it here: change its source, rebuild and copy
+the file over. It sends results only when its parent is the live site, one
+of this project's Vercel previews or the same localhost origin. The score is
+the pledge total in dollars, posted once from the sign-off card. Its frame is
+allowed to capture the mouse; frames for uploaded games (`created_by` set)
+are not. The cover is drawn in `public/assets/games/dead-air/cover.svg`.
+
 ## Change a cabinet
 
 - Put game rules in `src/games/<slug>/engine.cpp`. `native/cabinet.hpp`
@@ -92,7 +103,7 @@ always available. `/dev/<slug>` skips the locker and uses the standard kit.
 - `src/games/rail-yard/` shares the 3D camera, scenery and instanced renderer.
   The two games share hand-drawn textures in `public/assets/games/rail-yard/`.
   Both C++ engines run independently of WebGL in `scripts/harness/originals.mjs`.
-- `cloudflare-backend/schema/originals.sql` adds these four games and sixteen
+- `cloudflare-backend/schema/originals.sql` adds these five games and nineteen
   achievements. Reapplying it refreshes descriptions, controls and medal
   hints. It raises the original Cinder Run and Canyon Courier limits
   (20,000 and 30,000) to 70,000 without resetting custom limits, play
@@ -113,8 +124,8 @@ update the Worker or D1. For each approved target:
 3. Verify the matching frontend deployment before applying `originals.sql`
    as **one atomic batch**: its new rows are published immediately. A slug
    constraint failure means an identity collision; stop and inspect it rather
-   than retrying individual statements. Verify all four game IDs and slugs and
-   the sixteen achievement ID/game/slug mappings against the seed. Check
+   than retrying individual statements. Verify all five game IDs and slugs and
+   the nineteen achievement ID/game/slug mappings against the seed. Check
    that both longer runs have a score cap of at least 70,000. Test as a
    fresh guest, earn a medal, replay, equip the kit and reload. Verify the kit
    and score.
