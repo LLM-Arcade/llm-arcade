@@ -54,8 +54,9 @@ always available. `/dev/<slug>` skips the locker and uses the standard kit.
   across three enemies. A boss appears every third wave. During its warning,
   hit Bellkeeper three times, move out of Switchjack's marked spot (A/D or
   Dodge), or hit Stoker with Fan to prevent four reinforcements. A pulse
-  counters any warning. After the perk choice, take Local for up to 15 HP or
-  Express for a full pulse. Both routes preview the next boss.
+  counters any warning. The first counter against each boss earns 150 points;
+  later counters still prevent the attack. After the perk choice, take Local
+  for up to 15 HP or Express for a full pulse. Both routes preview the next boss.
 - **Cinder Run:** At 400 and 800 m, Local shields one crash on the next leg.
   Express runs 18% faster and doubles ticket points. Local visits Pine Hollow
   and Brassworks; Express visits Saltwind Cut and Ember Pass. Mix the two
@@ -94,8 +95,12 @@ update the Worker or D1. For each approved target:
    selection table. Deploy the matching Worker with the existing target's
    bindings, secrets and exact approved origin. Do not trust wildcard origins.
 3. Verify the matching frontend deployment before applying `originals.sql`
-   as a batch: its new rows are published immediately. Test as a fresh guest,
-   earn a medal, replay, equip the kit and reload. Verify the kit and score.
+   as **one atomic batch**: its new rows are published immediately. A slug
+   constraint failure means an identity collision; stop and inspect it rather
+   than retrying individual statements. Verify all four game IDs and slugs and
+   the sixteen achievement ID/game/slug mappings against the seed. Test as a
+   fresh guest, earn a medal, replay, equip the kit and reload. Verify the kit
+   and score.
 4. If rollback is needed, unpublish just the newly added games via admin
    before reverting the frontend and Worker. Keep the table and earned data.
 

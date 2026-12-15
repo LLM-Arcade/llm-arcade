@@ -16,7 +16,10 @@ Supabase `get_*` RPCs. Other writes are blocked before they leave the tab. D11 i
 the one row that presses PLAY. Writes in its play phase go to `blockedDuringD11`.
 Only if the `origin/dev` key explicitly names the blocked guest startup,
 the exact same-origin `POST /api/auth/guest` with JSON `{}` during load goes
-to `blockedGuestStartup`. It is never sent. All other blocked requests go to
+to `blockedGuestStartup`. It is never sent. Require the browser's Origin and
+the current main frame and document loader, within 15 seconds of navigation
+and one second of the first successful session check. At most one request
+per navigation qualifies. All other blocked requests go to
 `unexpectedWrites` and fail GUARD. Use fresh schema-3 receipts from both sides.
 Do not run a live check without approval.
 
@@ -231,7 +234,7 @@ approved mockups. Fix the check before a design uses one.
 | `scripts/run-all.sh LIVE_DIR [REPO]` | The whole build run |
 | `scripts/browser.mjs SIDE BASE KEY_JSON CHROME EVIDENCE [DEV_URL]` | Every browser row on one side |
 | `scripts/cdp.mjs` | The DevTools client and read-only request guard |
-| `scripts/repo.mjs` | A10 from `ci.log`, and D12 |
+| `scripts/repo.mjs` | A10 from `ci.log` against independently specified command lines (review these when changing CI), and D12 |
 | `scripts/parity.mjs KEY_JSON EVIDENCE` | A11 |
 | `scripts/receipt.mjs KEY_JSON FILE` | Checks one receipt against the key, and live against production |
 | `scripts/cover.mjs KEY_JSON EVIDENCE` | RECEIPT, COVER, INVARIANTS, GUARD and TARGETS |

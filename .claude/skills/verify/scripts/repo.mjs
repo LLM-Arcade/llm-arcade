@@ -21,16 +21,25 @@ function report(id, ok, name, details) {
   const bad = [];
   if (installExit !== '0') bad.push(`pnpm install --frozen-lockfile exit ${installExit}`);
   if (ciExit !== '0') bad.push(`pnpm run ci exit ${ciExit}, see ci.log`);
-  // pnpm 12 prints "$ <full command>" instead of the older named script header.
-  const { scripts } = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
-  const lines = new Set(log.split(/\r?\n/));
-  for (const part of ['lint', 'typecheck', 'build', 'test:games', 'test:auth']) {
-    if (!new RegExp(`^> \\S+ ${part} `, 'm').test(log) &&
-        !(scripts[part] && lines.has(`$ ${scripts[part]}`))) bad.push(`ci.log shows no "${part}" step`);
+  // Judge the operations, not the candidate's script names or package.json.
+  // pnpm 12 prefixes commands with "$ "; older versions use "> ".
+  const commands = log.split(/\r?\n/).filter(line => /^[>$] /.test(line)).map(line => line.slice(2));
+  const required = {
+    lint: ['eslint .'],
+    typecheck: ['tsc --noEmit -p tsconfig.app.json', 'tsc --noEmit -p tsconfig.node.json'],
+    build: ['vite build'],
+    'test:games': [
+      ...['hyper-circuit', 'run-n-gunner', 'lastwatch', 'brickstorm', 'gem-columns', 'sky-defense',
+        'kickflip-city', 'the-undervault'].map(name => `node scripts/harness/${name}.mjs`),
+      'node --test scripts/harness/originals.mjs',
+    ],
+    'test:auth': ['node scripts/harness/safe-next.mjs',
+      'node --test scripts/harness/auth-transition.mjs scripts/harness/verify-guard.mjs'],
+  };
+  for (const [part, requiredCommands] of Object.entries(required)) {
+    if (!commands.includes(requiredCommands.join(' && '))) bad.push(`ci.log shows no "${part}" step`);
   }
-  const harnesses = [...new Set([...log.matchAll(/node (scripts\/harness\/[\w-]+\.mjs)/g)].map((m) => m[1]))];
-  if (!harnesses.length) bad.push('ci.log shows no game harness');
-  report('A10', !bad.length, 'pnpm install --frozen-lockfile and pnpm run ci exit 0', [...bad, `harnesses in the chain: ${harnesses.join(' ') || 'none'}`]);
+  report('A10', !bad.length, 'pnpm install --frozen-lockfile and pnpm run ci exit 0', bad);
 }
 
 // D12: neither rules file requires the old palette or bans pixel fonts, and both point to DESIGN.md.

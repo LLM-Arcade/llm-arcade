@@ -37,19 +37,25 @@ Worker catalog. New games use C++20, Wasm and hand-authored static art. See
 games on this host were Canyon Courier and Lantern Grove.
 
 **Release state:** [PR #7](https://github.com/LLM-Arcade/llm-arcade/pull/7)
-passed Linux CI at `0fdbaa8`, including the unchanged Wasm drift check.
+passed Linux CI at `315d9ca` before the independent review fixes. The
+revision limits boss bonuses, waits for the first card before starting,
+counts mounted runs, consumes navigation intent, isolates search input
+and clamps fatal cart distance. It also tightens verifier provenance and
+CI evidence, and rejects conflicting identities in the catalog batch.
 The preview Worker now trusts just the Vercel feature origin. Its deployed
 module matches the tested bundle. A preview API guest saved a score and
 reloaded an unlocked kit; the Vercel UI still needs an SSO-authorized
 playtest. Do not reinitialize D1 or point the preview at production.
 
-**Next:** review the separate `feature/guest-verification-key` proposal
-and rerun CI and reviews on the final game PR head. The game branch does
-not edit the acceptance key. Until the key lands, the verifier continues
-to fail on blocked guest creation. A read-only live smoke also found the
-old home/signup headings, a teaser counted as a game link, and a blocked
-third-party Clerk probe. These are not waived. Verify Vercel's Production
-Branch directly before opening the `dev` → `prod` PR.
+**Next:** publish the revision to #7 and recheck CI and reviews. Both
+independent reviewers approved the key-only [PR #8](https://github.com/LLM-Arcade/llm-arcade/pull/8)
+at `79de9c2`. Do not run #8's legacy verifier against live. After the
+separate key lands, bring `dev` into #7 and use the corrected verifier
+with the pinned key and fresh receipts. The game branch does not edit
+the key. The old live home/signup headings and Lastwatch link count still
+fail A1/A5; a previously blocked Clerk probe did not recur in the latest
+four-route smoke. No waivers. Verify Vercel's Production Branch directly
+before opening the `dev` → `prod` PR.
 
 ## Historical notes (not current setup instructions)
 

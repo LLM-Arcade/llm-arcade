@@ -26,18 +26,79 @@ function isRead({ method, url, postData }, origins) {
   }
 }
 
+// AuthContext checks the session, then immediately requests a guest card on
+// first visit. This can finish after Page.loadEventFired. Track just that
+// first exchange, not the whole time the verifier calls the tab "load".
+function trackGuestStartup(on, origins) {
+  let startup;
+  // Fetch and Network can arrive in either order. Start with an unexpected
+  // write in the log and reclassify it only when both halves agree.
+  function confirm() {
+    if (startup.paused && startup.guestId === startup.paused.networkId) {
+      startup.paused.guestStartup = true;
+      startup = undefined;
+    }
+  }
+  on('Page.frameNavigated', ({ frame }) => {
+    if (frame.parentId) return;
+    startup = undefined;
+    const origin = frame.securityOrigin;
+    if (frame.id && frame.loaderId && origins.has(origin) && frame.url.startsWith(`${origin}/`)) {
+      startup = { origin, frameId: frame.id, loaderId: frame.loaderId, deadline: performance.now() + 15000 };
+    }
+  });
+  const matches = e => startup && e.frameId === startup.frameId && e.loaderId === startup.loaderId &&
+    e.type === 'Fetch' && e.requestId && performance.now() <= startup.deadline;
+  on('Network.requestWillBeSent', e => {
+    if (!matches(e) || !e.documentURL?.startsWith(`${startup.origin}/`) || e.redirectResponse) return;
+    const { method, url } = e.request;
+    if (method === 'GET' && url === `${startup.origin}/api/auth/get-session`) {
+      if (startup.sessionId) startup = undefined;
+      else startup.sessionId = e.requestId;
+    } else if (method === 'POST' && url === `${startup.origin}/api/auth/guest`) {
+      // Network timestamps are monotonic seconds. Only one attempt can qualify.
+      const delay = e.timestamp - startup.sessionResponse;
+      if (!startup.guestId && delay >= 0 && delay <= 1) {
+        startup.guestId = e.requestId;
+        confirm();
+      } else startup = undefined;
+    }
+  });
+  on('Network.responseReceived', e => {
+    if (matches(e) && e.requestId === startup.sessionId && e.response.status === 200 &&
+        e.response.url === `${startup.origin}/api/auth/get-session`) startup.sessionResponse = e.timestamp;
+  });
+  return ({ networkId, frameId, request }, entry) => {
+    if (!startup || !networkId || frameId !== startup.frameId || performance.now() > startup.deadline ||
+        request.method !== 'POST' || request.url !== `${startup.origin}/api/auth/guest`) return;
+    // The browser-supplied Origin is present on the paused POST, not
+    // necessarily on requestWillBeSent. Missing, opaque or ambiguous fails.
+    const header = name => {
+      const fields = Object.entries(request.headers ?? {}).filter(([k]) => k.toLowerCase() === name);
+      return fields.length === 1 ? fields[0][1] : undefined;
+    };
+    if (startup.paused || request.postData !== '{}' || header('origin') !== startup.origin ||
+        header('content-type')?.split(';')[0].trim() !== 'application/json') {
+      startup = undefined;
+      return;
+    }
+    startup.paused = entry;
+    confirm();
+  };
+}
+
 export async function guardRequests({ on, send }, origins, blocked) {
-  on('Fetch.requestPaused', ({ requestId, networkId, request }) => {
+  const guestStartup = trackGuestStartup(on, origins);
+  on('Fetch.requestPaused', event => {
+    const { requestId, networkId, request } = event;
     if (isRead(request, origins)) {
       send('Fetch.continueRequest', { requestId }).catch(() => {});
     } else {
       send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
       // Classification is after the block. Never put a body or headers in a receipt.
-      const guestStartup = request.method === 'POST' && request.postData === '{}' &&
-        [...origins].some(origin => request.url === `${origin}/api/auth/guest`) &&
-        Object.entries(request.headers ?? {}).some(([k, v]) =>
-          k.toLowerCase() === 'content-type' && v.split(';')[0].trim() === 'application/json');
-      blocked(request.method, request.url, networkId, guestStartup);
+      const entry = { text: `${request.method} ${request.url.split('?')[0]}`, networkId, guestStartup: false };
+      blocked(entry);
+      guestStartup(event, entry);
     }
   });
   await send('Network.setBypassServiceWorker', { bypass: true });
@@ -126,10 +187,7 @@ export async function launch(chrome, origins) {
     on('Network.requestWillBeSent', (p) => log.requests.push(stamp({ url: p.request.url, type: p.type, document: p.documentURL })));
     on('Network.responseReceived', (p) => log.responses.push(stamp({ url: p.response.url, status: p.response.status, type: p.type })));
     for (const d of ['Page', 'Runtime', 'Log', 'Network']) await send(`${d}.enable`);
-    await guardRequests({ on, send }, origins, (method, url, networkId, guestStartup) => {
-      log.blocked.push(stamp({ text: `${method} ${url.split('?')[0]}`, networkId,
-        guestStartup: guestStartup && new URL(state.at).origin === new URL(url).origin }));
-    });
+    await guardRequests({ on, send }, origins, entry => log.blocked.push(Object.assign(entry, state)));
     // The two halves run on different hosts. A fixed zone and locale keep "5 days ago" and
     // "4,500" the same on both, so A11 compares the site and not the host clock.
     await send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' });

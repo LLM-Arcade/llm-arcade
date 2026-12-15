@@ -78,6 +78,37 @@ test("originals add playable cabinets and valid achievement slugs without replac
   } finally { await app.runtime.dispose(); }
 });
 
+test("originals reject conflicting game and medal identities and roll back the entire batch", async () => {
+  const app = await fixture({ catalog: true, accounts: false });
+  try {
+    const statements = await schemaStatements(["originals.sql"]);
+    const seed = () => app.db.batch(statements.map(({ sql }) => app.db.prepare(sql)));
+    const count = async () => (await app.db.prepare("SELECT count(*) AS n FROM games WHERE id LIKE 'original:%'").first()).n;
+    const insertGame = app.db.prepare(`INSERT INTO games (id, slug, title, era, track, status, score_cap, created_at, data_origin)
+      VALUES (?, ?, 'Other', 'Original', ?, 'archived', 99, '2026-12-14', 'new')`);
+    for (const [id, slug, track] of [
+      ["original:lantern-grove", "unrelated", "A"], ["original:cinder-run", "cinder-run", "B"],
+      ["another-id", "dead-end-depot", "A"],
+    ]) {
+      await insertGame.bind(id, slug, track).run();
+      await assert.rejects(seed, /constraint failed/i);
+      assert.equal(await count(), Number(id.startsWith("original:")));
+      await app.db.prepare("DELETE FROM games WHERE id = ?").bind(id).run();
+    }
+    await app.db.prepare(`INSERT INTO achievements (id, game_id, slug, name, xp)
+      SELECT 'grove-clear', id, 'dawn', 'Other', 10 FROM games LIMIT 1`).run();
+    await assert.rejects(seed, /constraint failed/i);
+    assert.equal(await count(), 0);
+    assert.equal(await app.db.prepare("SELECT id FROM achievements WHERE id = 'depot-first'").first(), null);
+    await app.db.prepare("DELETE FROM achievements WHERE id = 'grove-clear'").run();
+    await seed();
+    await app.db.prepare("UPDATE achievements SET slug = 'other' WHERE id = 'grove-clear'").run();
+    await app.db.prepare("UPDATE games SET description = 'preserve me' WHERE id = 'original:cinder-run'").run();
+    await assert.rejects(seed, /constraint failed/i);
+    assert.equal((await app.db.prepare("SELECT description FROM games WHERE id = 'original:cinder-run'").first()).description, "preserve me");
+  } finally { await app.runtime.dispose(); }
+});
+
 test("reconstructed catalog uses shipped assets and the frontend API client saves/readbacks real D1 scores", async () => {
   const app = await fixture();
   try {

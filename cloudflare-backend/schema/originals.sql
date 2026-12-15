@@ -1,13 +1,17 @@
 -- Additive content for an existing arcade. Never replace a player upload or
 -- reset play counts, publication choices or earned awards on a second run.
+-- Run both statements in one D1 batch. A conflicting identity must abort
+-- the batch, not silently skip a row. SQLite RAISE is trigger-only, so
+-- mismatches deliberately fail the existing NOT NULL constraint on slug.
 INSERT INTO games (id, slug, title, era, genre, description, controls, track, status, featured, score_cap, art_url, created_at, data_origin) VALUES
   ('original:dead-end-depot', 'dead-end-depot', 'Dead End Depot', 'Original', '3D Zombie shooter', 'Fight endless waves across five rail districts. Earn starting kits, stack perks and choose which boss to face after the Bellkeeper.', 'Drag to fire or use arrows and Space. A/D sidestep, Q switches modes, E pulses. During warnings: hit Bellkeeper three times, dodge Switchjack or hit Stoker with Fan. Pulse counters all three. Tap choices or press 1–4.', 'A', 'published', 1, 99999999, '/assets/games/dead-end-depot.png', '2026-12-14T01:00:00Z', 'new'),
   ('original:cinder-run', 'cinder-run', 'Cinder Run', 'Original', '3D Arcade racing', 'Take a runaway cart through three of five districts. Collect tickets and airborne seals to unlock a starting shield or a bigger seal bonus.', 'A/D or arrows change tracks. Space or up jumps striped hurdles. Choose Local (1) for a shield or Express (2) for double ticket points on a faster route. Touch buttons work too.', 'A', 'published', 1, 20000, '/assets/games/cinder-run.png', '2026-12-14T01:00:00Z', 'new'),
   ('original:canyon-courier', 'canyon-courier', 'Canyon Courier', 'Original', 'Flight', 'Fly the canyon mail route. Collect letters, dodge storm clouds and bank your cargo at the green post rings.', 'Tap a flight lane or use ↑ and ↓ to switch altitude. Carry more letters for bigger deliveries. Three storm strikes end the flight.', 'A', 'published', 1, 30000, '/assets/games/canyon-courier.png', '2026-12-14T00:00:00Z', 'new'),
   ('original:lantern-grove', 'lantern-grove', 'Lantern Grove', 'Original', 'Puzzle', 'Turn the branches to carry light from the golden seed to every lantern in five moonlit groves.', 'Tap a tile to rotate it clockwise. Use the arrow keys to move and Space to turn. Light every tile before you run out of turns.', 'A', 'published', 1, 10000, '/assets/games/lantern-grove.png', '2026-12-14T00:00:00Z', 'new')
-ON CONFLICT(id) DO UPDATE SET description = excluded.description, controls = excluded.controls
-WHERE games.id IN ('original:dead-end-depot', 'original:cinder-run')
-  AND games.track = 'A' AND games.slug = excluded.slug;
+ON CONFLICT(id) DO UPDATE SET
+  slug = CASE WHEN games.track = 'A' AND games.created_by IS NULL AND games.slug = excluded.slug THEN games.slug END,
+  description = CASE WHEN games.id IN ('original:dead-end-depot', 'original:cinder-run') THEN excluded.description ELSE games.description END,
+  controls = CASE WHEN games.id IN ('original:dead-end-depot', 'original:cinder-run') THEN excluded.controls ELSE games.controls END;
 
 INSERT INTO achievements (id, game_id, slug, name, description, hint, xp, sort_order) VALUES
   ('depot-first', 'original:dead-end-depot', 'night-shift', 'Night shift', 'Survive the first wave.', 'Clear the platform.', 25, 1),
@@ -26,4 +30,5 @@ INSERT INTO achievements (id, game_id, slug, name, description, hint, xp, sort_o
   ('grove-first', 'original:lantern-grove', 'first-light', 'First light', 'Light the first grove.', 'Connect every tile to the seed.', 25, 1),
   ('grove-clean', 'original:lantern-grove', 'light-touch', 'Light touch', 'Finish a grove in the minimum planned turns.', 'Plan the route before turning.', 50, 2),
   ('grove-clear', 'original:lantern-grove', 'dawn', 'Dawn', 'Light all five groves.', 'Complete the last grove.', 100, 3)
-ON CONFLICT(id) DO NOTHING;
+ON CONFLICT(id) DO UPDATE SET slug = NULL
+WHERE achievements.game_id <> excluded.game_id OR achievements.slug <> excluded.slug;

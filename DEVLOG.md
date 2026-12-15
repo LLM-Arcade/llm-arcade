@@ -1450,3 +1450,32 @@ until the user signs in on llmarcade.fun in the driven browser.
   destinations, 18 game links and both 3D practice scenes, with 33 blocked
   startup requests and no unexpected writes. Live smoke found pre-existing
   A1/A5 differences and a blocked Clerk probe. No full verifier pass claimed.
+
+## Independent review corrections (2026-12-14)
+
+- Both independent reviewers approved the key-only #8 at `79de9c2` and
+  requested changes on #7 at `315d9ca`. The key stays on its own branch.
+- Pay the first counter per guardian only; a ten-minute Wasm regression
+  keeps a lone Switchjack at full health and scores no extra points.
+  Clamp a fatal cart collision at its row, including a loss at 1,200 m.
+  Rebuilt both shipped modules with Zig 0.14.1.
+- Wait for the initial card before mounting scored games; practice stays
+  independent. Consume the one-shot play intent and count only a mounted
+  run, not the locker. Keep search keystrokes out of cabinet shortcuts.
+  Chrome checked both rail games in practice and scored modes at 390 and
+  1440 px, Brickstorm search running and paused, locker abandonment,
+  Back/Forward and refresh. With guest creation delayed, a first Lantern
+  Grove solve saved both medals to the resolved guest.
+- Guest interception stays fail-first. Pair paused POSTs and Network
+  events in either CDP order, requiring the current navigation, main
+  frame, browser Origin and initial session exchange. A proposed-key
+  Chrome stress check blocked 106 guest attempts and saw no unexpected
+  writes. A10 checks explicit operations, not the candidate manifest.
+  Removing or aliasing any required step failed the local control.
+- D1 rejects mismatched game and achievement identities in the atomic
+  seed batch. All 29 backend tests passed, including collision rollback.
+  Both audits were clean. Worker bytes unchanged. No hosted writes.
+- These are Playwright/CDP checks, not a release receipt: standalone
+  Chrome failed to initialize Crashpad in the Windows sandbox. A guarded
+  production sample still saw A1 and A5 differences and no arcade cookie.
+  Vercel preview still redirected to SSO.
