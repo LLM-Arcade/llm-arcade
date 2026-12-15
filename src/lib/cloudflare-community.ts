@@ -1,6 +1,6 @@
-import { arcadeRequest } from "./arcade-api";
+import { ArcadeApiError, arcadeRequest } from "./arcade-api";
 
-interface QueryResult { data: unknown; error: { message: string; code?: string } | null; count?: number }
+interface QueryResult { data: unknown; error: { message: string; status?: number } | null; count?: number }
 interface QueryState {
   table: string; operation: string; filters: { column: string; op: string; value: unknown }[];
   orders: { column: string; ascending: boolean }[];
@@ -32,7 +32,7 @@ class CommunityQuery implements PromiseLike<QueryResult> {
   delete() { this.state.operation = "delete"; return this; }
   private async execute(): Promise<QueryResult> {
     try { return { ...await arcadeRequest<{ data: unknown; count?: number }>("/community/query", { method: "POST", body: JSON.stringify(this.state), signal: this.signal }), error: null }; }
-    catch (error) { return { data: null, error: { message: error instanceof Error ? error.message : "This request failed." } }; }
+    catch (error) { return { data: null, error: error instanceof ArcadeApiError ? error : { message: error instanceof Error ? error.message : "This request failed." } }; }
   }
   then<TResult1 = QueryResult, TResult2 = never>(onfulfilled?: ((value: QueryResult) => TResult1 | PromiseLike<TResult1>) | null,
     onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null): PromiseLike<TResult1 | TResult2> {

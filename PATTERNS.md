@@ -7,6 +7,11 @@ covers the layer underneath: how the code is actually shaped.
 
 ## 1. Track A cabinet anatomy
 
+**New cabinets:** use the shared C++/WebAssembly host in `src/games/native/`.
+See `README.md` and the Canyon Courier and Lantern Grove implementations.
+The JavaScript engine and magenta-key artwork patterns below document the
+existing catalog, not requirements for new work.
+
 Every Track A game registers as a lazy component keyed by slug in
 `src/games/registry.ts:13-20`. The shared prop contract is
 `ArcadeGameProps { onScore, onAchievement }` (`src/games/registry.ts:6-9`),
@@ -121,6 +126,8 @@ and matches the exception AI_RULES already carves out for maze walls.
 
 A Track B cabinet is one file at `public/games/<slug>.html`, capped at 5 MB,
 loaded into `<iframe sandbox="allow-scripts">` with no `allow-same-origin`
+(catalog games also get `allow-pointer-lock`; uploads, which have
+`created_by` set, never do)
 (`GamePlayer.tsx:270`). Top to bottom: `<style>` with a fixed canvas layout
 and touch-pad CSS gated by `@media (pointer: coarse)`
 (`public/games/rockbuster.html:18`), an
@@ -262,14 +269,11 @@ and achievement-unlock toasts fire inside `useUnlockAchievement`'s
 `useAdminRpc<TArgs>(rpc, invalidate: string[][], successMessage)`, that
 builds a `useMutation` whose `onSuccess` shows a toast and loops over
 `invalidate` calling `invalidateQueries` per key, and whose `onError` shows
-the raw Postgres/RPC error message (`useAdmin.ts:109-124`). Every admin
+the Worker RPC error message. Every admin
 action (`useReviewSubmission`, `useWipeScores`, `useSetRole`,
 `useUpdateGame`, `useSetSpotlight`, `useSetLaunched`, `useReviewPlaytest`) is
-a thin call into that wrapper supplying its own `supabase.rpc("admin_*",
-{...})` call and message formatter (`useAdmin.ts:126-227`). The file's own
-header comment names the real security boundary: "the client role grant
-here is only convenience, never the security boundary" (`useAdmin.ts:1-3`),
-because every `admin_*` RPC re-checks the role server-side.
+a thin call into that wrapper supplying its own `cloudflareCommunity.rpc("admin_*",
+{...})` call and message formatter. The Worker re-checks the role server-side.
 
 **Upload wizard state.** `Upload.tsx` tracks the active step as a single
 `useState<number>` index into `STEPS` (`Upload.tsx:75`), not a reducer.
@@ -282,12 +286,10 @@ hands off controlled state to `ManifestEditor` (`entries`/`onChange`) and
 `useSubmitGame` mutation from the final step (`Upload.tsx:100`, `:196-222`).
 
 **Auth context.** `src/contexts/AuthContext.tsx` exports `AuthProvider` and
-a `useAuth()` hook that throws outside the provider
-(`AuthContext.tsx:95-99`). It tracks the Supabase session directly, then
-layers a TanStack Query for the profile row keyed `["profile", userId]`
-with a 60s `staleTime` (`AuthContext.tsx:67-80`), and calls
-`markKnownPlayer()` from `known-player.ts` whenever a session exists
-(`AuthContext.tsx:49`, `:55`). `authCta(next?)` in `src/lib/known-player.ts`
+a `useAuth()` hook that throws outside the provider. It initializes a guest
+card or Clerk-backed account through the Worker, scopes the TanStack Query
+cache to the active identity, and calls `markKnownPlayer()` when the server
+returns a player. `authCta(next?)` in `src/lib/known-player.ts`
 reads a persistent `localStorage` flag to decide "Sign in" -> `/login` vs
 "Sign up" -> `/signup`, with an optional `?next=` redirect
 (`known-player.ts:28-37`). `GamePlayer.tsx:219` and `Upload.tsx:225` both

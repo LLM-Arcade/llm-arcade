@@ -30,9 +30,13 @@ change to this file lands in its own reviewed PR.
 ## Rules for every run
 
 - The skill drives the site as an anonymous visitor. It never submits a form,
-  never signs up or logs in, never uploads, and never writes to Supabase. The
-  local build reads production Supabase with the public anon key, so a write
-  would be a real write.
+  never signs up or logs in, never uploads, and never sends a write to the
+  Worker or the legacy backend.
+- Expected blocked startup: `POST /api/auth/guest` with JSON `{}`.
+  Only the tested origin's exact guest request during page load belongs in
+  `blockedGuestStartup`. Block it before transmission and report it separately.
+  A different origin, URL, method or payload is not this exception. All other
+  blocked writes outside D11 still fail GUARD.
 - Text is compared after collapsing whitespace, including non-breaking spaces,
   to single spaces.
 
@@ -45,13 +49,14 @@ change to this file lands in its own reviewed PR.
 | `/faq` | Questions, answered |
 | `/guides` | Creator guides |
 | `/playtest` | Become a playtester |
+| `/login` | Keep your player card |
 | `/signup` | Join the arcade |
 
-## Redirects for an anonymous visitor
+## Redirects and final destinations for an anonymous visitor
 
 | Route | Lands on |
 |---|---|
-| `/login` | `/signup` |
+| `/login` | `/login` |
 | `/settings` | `/signup` |
 | `/upload` | `/signup` |
 | `/uploads` | `/signup` |

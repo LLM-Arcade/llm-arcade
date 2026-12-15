@@ -1,6 +1,5 @@
-// Revealed games shown on the pre-launch landing wall.
-// Key art lives at public/assets/games/<slug>.png (square, AI-generated).
-// This seeds the real game registry in Phase 2 (src/games/registry.ts).
+// Historical input to the recovery catalog. The live floor reads /api/games;
+// new cabinet content is additive, not a rewrite of that recovery snapshot.
 
 export type Era =
   | "Arcade"

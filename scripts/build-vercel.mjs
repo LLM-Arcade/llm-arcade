@@ -8,7 +8,6 @@ try {
   }
   const settings = checkedBuildSettings(process.env, loadEnv("production", process.cwd(), "VITE_"), expectedTarget);
   process.env.ARCADE_VERCEL_BUILD_TARGET = expectedTarget;
-  process.env.VITE_ARCADE_BACKEND = "cloudflare";
   // Freeze the validated effective value so a later dotenv read cannot replace it.
   process.env.VITE_CLERK_PUBLISHABLE_KEY = settings.publishableKey;
   await build();

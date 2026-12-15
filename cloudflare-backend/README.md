@@ -21,9 +21,9 @@ admin. Real players, provider passwords and actual admin accounts were not
 created. No Google OAuth flow or credentials remain in this implementation.
 
 Public responses show usernames, never private email, provider subjects or
-private player names. Ordinary local builds retain the legacy default unless
-`VITE_ARCADE_BACKEND=cloudflare` is set. The environment-specific Vercel config
-forces Cloudflare for managed builds, selects separate production/preview
+private player names. Every build uses the same-origin Worker API. Root
+`pnpm dev` runs an isolated guest-only local Worker; see `../README.md`.
+The environment-specific Vercel config selects separate production/preview
 Workers and checks the effective `VITE_CLERK_PUBLISHABLE_KEY` before compilation.
 Clerk also needs the approved Worker-only keys. See the release checks in
 [SETUP_AND_ACCEPTANCE.md](SETUP_AND_ACCEPTANCE.md).
@@ -48,10 +48,18 @@ Clerk also needs the approved Worker-only keys. See the release checks in
   cold/warm requests above that budget. Real browser/deployed CPU acceptance
   remains required. Capacity is 400 MiB; uploads use a verified account.
 
-Original game files and engine code have not changed. The reconstructed catalog
+The reconstructed catalog
 contains 15 shipped games, with 14 source-selected playable entries and one
 source playtest gate. All reconstructed content is marked as such; source does not
 recover original IDs, accounts, scores, uploads or production settings.
+
+The four new games are separate additive content. See the
+[release order](../README.md#release-order-preview-first-then-production).
+`get_rail_loadout` and `set_rail_loadout` require an authenticated card and
+matching expected player ID. Nonstandard selections refer to that card's
+existing `user_achievements` row; resetting a kit does not erase the award.
+Like the other cabinets, these use manifest-validated client achievements,
+not server replay verification.
 
 Some metadata is absent from source. SQL achievement definitions are retained
 where available; fallback names/hints/XP for seven games and two replacement
@@ -61,7 +69,7 @@ placeholders are removed; acceptance is still pending.
 
 ## Local verification
 
-Node 24, pnpm 11.25, separate root/backend dependency installations:
+Node 24, pnpm 12, separate root/backend dependency installations:
 
 ```sh
 pnpm run ci

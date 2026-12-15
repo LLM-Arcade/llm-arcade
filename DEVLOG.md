@@ -1296,3 +1296,233 @@ until the user signs in on llmarcade.fun in the driven browser.
   production-only resource identity and public gameplay/score readback remain
   the coordinator's release acceptance gates. A preview artifact must not be
   promoted as the production build.
+
+## Cloudflare-only arcade and C++ double feature (2026-12-13)
+
+- Replaced separate landing/home walls with a shared searchable floor, hand-drawn
+  flight poster, game and era filters, and direct play. Preserved the launch
+  setting, administrative spotlight, existing cabinets, and social features.
+- Removed the old database client, auth UI, dependencies and build selector.
+  Root `pnpm dev` serves Vite and a local guest-only Worker against disposable
+  D1. An exact localhost origin translation is confined to the dev proxy;
+  the Worker still requires HTTPS and checks the origin.
+- Per Jeff, new games use C++/Wasm and handcrafted artwork, not image
+  generation. Canyon Courier is a three-lane delivery flight with a risk/reward
+  mail bag. Lantern Grove scrambles a connected tree into a five-board rotation
+  puzzle. The host shares controls, sound, achievements and score dispatch.
+  Their art totals 98.6 and 140.4 KiB respectively, including cover exports.
+- Updated React/DOM, Vite, Router, the Worker tooling and transitive security
+  floors. Removed unused dependencies and the Dyad component tagger after a
+  browser run caught it corrupting generic JSX. Kept the existing audited
+  Clerk backend pin: a newer SDK rejected the positive session parity fixture.
+  Do not weaken that test to make an upgrade pass.
+- Both frozen installs and `pnpm audit` checks passed with no known advisories.
+  Root `pnpm run ci` passed (three Fast Refresh warnings); backend `pnpm check`
+  passed all 27 tests. Repeated C++ builds matched byte-for-byte on Windows.
+  Deterministic bots exercised 50 routes with wins and losses and solved 500
+  boards. Local Chrome played both `/dev` routes at desktop and phone sizes,
+  and `/game` guest runs saved 8,100 and 3,500 points respectively. No hosted
+  deployment, database write, live Clerk check, or merge.
+
+## Rail-yard 3D cabinets (2026-12-13)
+
+- Added Dead End Depot and Cinder Run as two playable Track A cabinets,
+  a 3D floor filter, six D1 achievements and score recaps. No schema change:
+  the existing additive `originals.sql` seed includes the new content.
+- C++/Wasm owns the rules. Dead End Depot has no final wave. A bounded
+  actor pool admits the remaining queue as slots clear, so the waves grow
+  without unbounded memory use. Walkers, runners and conductors approach in
+  depth. The first shot starts play; upgrade choice stops simulation. Cinder
+  Run has 60 rows, three tracks, jump cues and a guaranteed ticket route.
+- Shared an instanced WebGL 2 rail yard and hand-drawn SVG textures. The
+  art budget includes shared scenery for each game: 93.8 KiB for the shooter,
+  80.5 KiB for the cart. All four Wasm outputs rebuilt byte-for-byte.
+- The simulation tests cleared 15 waves (630 zombies) at two aspect ratios
+  and reached wave 16, plus 50 perfect 1,200 m cart rides and failure cases.
+  Chrome exercised `/dev` keyboard and touch controls at desktop and phone
+  widths, pulse, upgrades, pause, sound and replay. Local `/game` guest
+  runs saved 2,145 and 230 points respectively. Backend checks passed 27/27;
+  both dependency audits returned no known vulnerabilities. No live changes.
+
+## Three districts and the Bellkeeper (2026-12-13)
+
+- Dead End Depot adds a Bellkeeper every third wave, an interruptible
+  countdown, Ray/Fan switching, three rotating perk upgrades and two
+  achievements. The boss replaces a spawn, preserving wave size. Its bell
+  resolves independently of the cooldown between ordinary contact hits.
+- Cinder Run stops at 400 and 800 m. Choose a one-hit shield or an 18% faster
+  Express leg with double ticket points. Ten red seals, clean-leg bonuses
+  and two new achievements reward precise runs. A shield hit cannot skip a
+  station or the finish. The all-Express maximum stays below the 20,000 cap.
+- Both use the same illustrated district previews, choice panel and 3D scenery.
+  Added Pine Hollow and Brassworks; moved achievement notices away from play
+  controls. Artwork including shared assets: 102.0 KiB depot, 87.7 KiB cart.
+- Repeated C++ builds matched byte-for-byte. The six original-game harnesses
+  cover two boss interruption methods, a missed bell, special perks, 15 waves,
+  both routes across 50 seeds, shield boundaries and replay. Local Chrome
+  automated play used live Wasm positions to drive inputs through six waves
+  and both cart stops on desktop and phone-sized layouts. An all-Express
+  guest run saved 18,680 in local D1. Separate touch-drag, pause, mute and
+  replay checks passed. Worker checks passed 27/27; both audits returned no
+  known advisories. No hosted changes.
+
+## Rail locker and release preflight (2026-12-13)
+
+- Starting kits use existing medals rather than a second XP system. D1
+  stores a selection per card and game, linked to an earned achievement.
+  The Worker verifies the originating player, active medal and game before
+  equipping. The run snapshots its kit at launch. Practice stays unscored.
+- Local and Express lines branch across five districts. Dead End Depot adds
+  Switchjack's timed dodge and Stoker's reinforcements. Cinder Run adds a
+  starting shield and a +100 bonus per seal (maximum 19,680, cap 20,000).
+- Review caught the teaser in the floor count and rotating home title.
+  Restored the page headings and playable count. Coming-soon pages remain
+  discoverable on the homepage and in search, outside the playable pool.
+- Frozen installs, `pnpm run ci` (three Fast Refresh warnings), Worker check
+  (28 tests), both audits and identical Wasm rebuilds passed locally. The
+  eight originals tests cover the boss counters, missed warnings, mixed
+  routes, kit reset and replay. Local Chrome automation used Wasm positions
+  to drive inputs, reached both wave-six encounters, completed both cart
+  lines and verified earned kits after replay and reload. Checked controls
+  in all four `/dev` games, matched 18 game links to headings, and tested
+  floor widths from 320 to 1440. No real device or hosted playthrough.
+- No remote write. GitHub CLI authentication and the Windows Git credential
+  helper blocked publication. The historical CDP driver did not open Chrome
+  locally; Playwright checks are not a full verifier receipt. Its Supabase
+  guard misses automatic Worker writes. Guest redirects also differ from
+  A2. The acceptance key remains unchanged. Verify Vercel's production
+  branch, review exact preview trust and follow `README.md` for rollout.
+
+## PR #7 review and verifier write protection (2026-12-14)
+
+- At `9a73de5`, the hosted backend passed. The Linux `check` job stopped
+  at the Wasm step before frontend CI. The Linux wheel hash matches PyPI
+  and all four Windows rebuilds matched Git. The public annotation only
+  reports exit 1, not which command failed. Do not skip the binary diff.
+- Changed the verifier's CDP interception to allow known same-origin
+  Worker reads while blocking guest creation, play counts and other writes.
+  Match guard-induced errors by request ID, not URL: selects and mutations
+  use the same endpoints. Schema 2 rejects old unguarded receipts. No
+  acceptance key changes or exemptions for startup guest creation.
+- A local Chrome fixture received just the two approved reads from twelve
+  requests. With the same guard, local Brickstorm rendered without creating
+  a guest cookie or increasing its play count. The startup write was logged
+  in the load phase and the play count in the play phase. These are guard
+  tests, not live/build verifier receipts. The standalone Chrome launcher
+  failed to start Crashpad in the Windows sandbox.
+- Read-only preflight: Vercel reported Ready but redirected to SSO. Preview
+  and production use separate D1s with no new game/medal collisions. No
+  Worker or D1 changes, no merges.
+
+## Reproducible Wasm permissions (2026-12-14)
+
+- The log for GitHub job `151724848833` showed that all four links
+  succeeded. Only file modes changed from `100644` to `100755`. Set each
+  browser asset to `0644` after `wasm-ld` rather than ignoring mode changes
+  in Git or weakening the CI diff.
+- On Windows, `pnpm build:games` left all four hashes unchanged and the
+  Git drift check passed. A clean-output build also confirmed all four
+  post-link chmod calls. The Linux runner must confirm POSIX modes.
+
+## Preview rollout and guest verification (2026-12-14)
+
+- GitHub run `49314324662` passed both jobs at `0fdbaa8`, including the
+  Linux Wasm rebuild. Vercel reported Ready for that SHA and the matching
+  feature alias. Its browser and API routes require Vercel SSO.
+- Exported the isolated preview D1 and recorded its restore bookmark before
+  applying `rail-loadouts.sql`. Deployed preview Worker version
+  `a131a380-4992-4cb1-8dc0-6730a966e431`, preserving the existing bindings
+  except for the approved feature origin. Before and after upload the
+  module matched SHA-256 `823a1f6ae461b70c19ce22bdb4b6ddd372724c72cad33bea1c4aea75aac0cb8c`.
+  The previous preview version was `5961ce93-18f1-4b7a-ba00-3b31025cc668`.
+  Applied the reviewed `originals.sql` in one preview batch, adding four
+  cabinets and sixteen medals. No production writes.
+- A foreign-origin preview request returned 403. The approved-origin
+  preview API and local Wasm exercised guest creation, a locked-kit rejection,
+  a 1,940-point Cinder Run score, idempotent replay and Bumper retrieval.
+  This is not an authenticated Vercel browser receipt.
+- Prepared the answer key independently on `feature/guest-verification-key`.
+  Schema 3 records the blocked empty guest request separately only if the
+  pinned key opts in. Both verifier servers now use disposable local D1
+  databases. A10 recognizes pnpm 12's exact command lines; removing the
+  build command still fails the check.
+- Local Chrome smoke with the proposed key checked seven headings, five
+  destinations, 18 game links and both 3D practice scenes, with 33 blocked
+  startup requests and no unexpected writes. Live smoke found pre-existing
+  A1/A5 differences and a blocked Clerk probe. No full verifier pass claimed.
+
+## Independent review corrections (2026-12-14)
+
+- Both independent reviewers approved the key-only #8 at `79de9c2` and
+  requested changes on #7 at `315d9ca`. The key stays on its own branch.
+- Pay the first counter per guardian only; a ten-minute Wasm regression
+  keeps a lone Switchjack at full health and scores no extra points.
+  Clamp a fatal cart collision at its row, including a loss at 1,200 m.
+  Rebuilt both shipped modules with Zig 0.14.1.
+- Wait for the initial card before mounting scored games; practice stays
+  independent. Consume the one-shot play intent and count only a mounted
+  run, not the locker. Keep search keystrokes out of cabinet shortcuts.
+  Chrome checked both rail games in practice and scored modes at 390 and
+  1440 px, Brickstorm search running and paused, locker abandonment,
+  Back/Forward and refresh. With guest creation delayed, a first Lantern
+  Grove solve saved both medals to the resolved guest.
+- Guest interception stays fail-first. Pair paused POSTs and Network
+  events in either CDP order, requiring the current navigation, main
+  frame, browser Origin and initial session exchange. A proposed-key
+  Chrome stress check blocked 106 guest attempts and saw no unexpected
+  writes. A10 checks explicit operations, not the candidate manifest.
+  Removing or aliasing any required step failed the local control.
+- D1 rejects mismatched game and achievement identities in the atomic
+  seed batch. All 29 backend tests passed, including collision rollback.
+  Both audits were clean. Worker bytes unchanged. No hosted writes.
+- These are Playwright/CDP checks, not a release receipt: standalone
+  Chrome failed to initialize Crashpad in the Windows sandbox. A guarded
+  production sample still saw A1 and A5 differences and no arcade cookie.
+  Vercel preview still redirected to SSO.
+
+## Ten levels or endless (2026-12-14)
+
+- Jeff pushed `ff6a74b`. GitHub run `49441071267` passed and the two
+  independent re-reviews approved that revision. The following changes
+  are newer and need their own hosted checks.
+- Left Dead End Depot endless. Extended Cinder Run to ten 400 m levels,
+  with nine forks and a different jump cadence and speed curve per leg.
+  Canyon Courier now pauses for ten flight briefings with quotas, denser
+  storms, and one heart restored between flights. Lantern Grove expands
+  to 5×5 for the second set of five boards. Turn budgets are based on
+  the generated solution with a nonnegative allowance on every board.
+- Retained the existing game and medal IDs. Updated finish requirements
+  and raised the two stock score caps to 70,000. Tested reseeding, custom
+  limits, saved scores, publication settings and rejection above the cap
+  against disposable D1. All 30 backend tests and both audits passed.
+- Zig 0.14.1 reproduced all four Wasm modules. Exercised all 512 cart
+  route combinations at 24 FPS and solved 10,000 visible puzzle boards.
+  Chrome tested keyboard/touch, pause, replay and mobile/desktop layouts.
+  Automated play on local D1 recorded one final score per completed game:
+  Canyon Courier 66,450 and Cinder Run 65,960 with accelerated frame times,
+  Lantern Grove 7,000 with DOM tile input. No hosted data changed.
+
+## Dead Air joins the floor (2026-12-15)
+
+- Jeff asked for DEAD AIR · Sign-Off as an extra game with a card that fits
+  the others, then approved releasing it with the redesign and the four
+  new games. Dead End Depot stays endless.
+- Shipped the game's portable build as a Track B cabinet. It posts
+  `ARCADE_READY`, three medals and one score to an exact parent origin.
+  The score waits for the player to press POST SCORE, because the results
+  panel would otherwise cover the sign-off card.
+- Catalog games may now capture the mouse (`allow-pointer-lock`); uploaded
+  games keep the old sandbox. The frame takes keyboard focus when it
+  reports ready. Nothing else in the sandbox changed.
+- `originals.sql` now carries `score_label` and `html_path`. Its slug check
+  compares the row's own track, so a Track B row survives a reseed and a
+  Track A squatter still aborts the batch. Covered by the catalog test.
+- Discarded a first cover made with image generation: it broke the
+  handcrafted-art rule. Redrew it as flat SVG with a 640 px PNG export.
+- Played the full route inside the game page at 1280x900 and 390x844: guest
+  card, mouse capture, pause, sign-off, $653 saved, three medals, replay. A
+  touch-emulated pass checked menus, the stick and pause. The other four
+  also passed full runs at both sizes: Canyon Courier 66,450, Cinder Run
+  65,960, Lantern Grove 7,000, Dead End Depot 37,170 at wave 8.
+- All of this ran in Chrome against disposable local D1. No physical phone
+  was used.

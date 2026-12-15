@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="520" viewBox="0 0 1800 520">
+  <defs>
+    <path id="crow" d="M0 0q18-8 35 3Q53-15 74-10 47-4 36 15 22 2 0 0Z" fill="#39211f"/>
+    <path id="pine" d="m0 0 3-31-26 4 19-31-12 3 14-29-7 3 12-41 12 41-6-3 13 28-10-3 17 32-24-4 2 31Z"/>
+  </defs>
+  <path fill="#b2472d" d="M0 0h1800v520H0z"/>
+  <path fill="#e46933" d="M0 55l380 4 56 39 223-3 152 45 92-9 70 10 129-48 129 21 58-39 298 19 213-67v493H0z"/>
+  <path fill="#fc9744" d="M0 240l590-44 70 18 148-12 200 21 400-54 392 39v312H0z"/>
+  <circle cx="944" cy="262" r="151" fill="#ffce63"/>
+  <circle cx="944" cy="262" r="126" fill="#fff0b5"/>
+  <path fill="#ffd176" d="m331 279 194-6 92-22 148-4 74-9-18 17-147 2-28 20zm596-89 119-20 61-25 103-6 98-43 375 28-447 24-52 25zm-367-65 149-8 33 11 100-4-61 13-76 3zm476 199 49-29 161-13 115-28 341-4-379 29-61 28Z"/>
+  <path fill="#963d2b" d="M0 0h245l63 22 224 14 63 21 70-3 110 37-240-15-132 18-60-24-192-4L0 90zm1800 0h-216l-78 34-266-1-101 29 138 2 38-10 202 12 229-31 54 2z"/>
+  <path fill="#a0442e" d="m0 309 123-47 68-64 56 36 126-57 29 10 66 64 50 17 155 78 82 1 68-27 32-37 49 43 47 5 25 14 28-16 18-54 44-2 15 44 97-20 77-66 56 17 32-40 92 44 74-120 34-11 33 21 150-39 74 61v356H0z"/>
+  <path fill="#763125" d="M0 174l124 89 116-32 70 52 56 16 160 1 88 34 80 21 46 25 109-28 98 30 38-16 85 3 149-61 79 6 137-18 129-23 36-24 92-10 108-38v319H0z"/>
+  <g fill="#4d2922">
+    <path d="m0 317 183-33 93 33 239 18 151 62 97-13 85 35 123-6 57-15 38 5 101-38 98 8 156-61 298-4 81-26v238H0z"/>
+    <use href="#pine" transform="translate(629 400) scale(.8)"/><use href="#pine" transform="translate(653 392) scale(.43)"/>
+    <use href="#pine" transform="translate(692 402) scale(.69)"/><use href="#pine" transform="translate(1114 412) scale(1.13)"/>
+    <use href="#pine" transform="translate(1148 405) scale(.92)"/><use href="#pine" transform="translate(1175 380) scale(.52)"/>
+  </g>
+  <path fill="#34221d" d="m0 376 211-35 166 32 53-10 164 39 81-3 124 33 131 6 42-15 188-6 106-43 100 15 171-34 263 16v149H0z"/>
+  <use href="#crow" transform="translate(720 173) scale(.86) rotate(14)"/>
+  <use href="#crow" transform="translate(797 154) scale(.6) rotate(-10)"/>
+  <use href="#crow" transform="translate(792 203) scale(.42) rotate(-6)"/>
+  <use href="#crow" transform="translate(1020 245) scale(.57) rotate(-5)"/>
+  <use href="#crow" transform="translate(1064 217) scale(.38) rotate(12)"/>
+</svg>

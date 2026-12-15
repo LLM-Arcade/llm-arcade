@@ -2,10 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
-import { supabase } from "@/lib/legacy-supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { authCta } from "@/lib/known-player";
-import { isCloudflareBackend } from "@/lib/backend-config";
 import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import { loadGameComments, type GameComment } from "@/lib/load-game-comments";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -31,21 +29,12 @@ const CommentsPanel = ({ game }: { game: Game }) => {
 
   const { data: comments, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["comments", game.id],
-    queryFn: async ({ signal }) => {
-      if (isCloudflareBackend) return loadGameComments(cloudflareCommunity, game.id, signal);
-      const { data, error } = await supabase
-        .from("comments")
-        .select("id, user_id, parent_id, body, created_at, profiles(username, display_name, avatar_url, role)")
-        .eq("game_id", game.id)
-        .order("created_at", { ascending: true });
-      if (error) throw error;
-      return data as unknown as GameComment[];
-    },
+    queryFn: ({ signal }) => loadGameComments(cloudflareCommunity, game.id, signal),
   });
 
   const post = useMutation({
     mutationFn: async ({ body, parentId }: { body: string; parentId: string | null }) => {
-      const { error } = await supabase.from("comments").insert({
+      const { error } = await cloudflareCommunity.from("comments").insert({
         game_id: game.id,
         user_id: user!.id,
         parent_id: parentId,
@@ -67,7 +56,7 @@ const CommentsPanel = ({ game }: { game: Game }) => {
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("comments").delete().eq("id", id);
+      const { error } = await cloudflareCommunity.from("comments").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["comments", game.id] }),

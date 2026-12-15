@@ -1,9 +1,7 @@
-// Admin dashboard data + mutations. Every write goes through a SECURITY
-// DEFINER RPC that re-checks the admin role server-side — the client role
-// grant here is only convenience, never the security boundary.
+// The Worker checks the administrator's session on every admin RPC.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import type { Game } from "@/hooks/useGames";
 import type { GameSubmission } from "@/hooks/useSubmissions";
 import type { Role } from "@/contexts/AuthContext";
@@ -18,7 +16,7 @@ export const usePendingSubmissions = (enabled: boolean) =>
     queryKey: ["admin-submissions"],
     enabled,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("game_submissions")
         .select("*, profiles:user_id(username)")
         .eq("status", "pending")
@@ -32,7 +30,7 @@ export const useAdminGames = () =>
   useQuery({
     queryKey: ["admin-games"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("games")
         .select("*")
         .order("status")
@@ -57,7 +55,7 @@ export const useAdminUsers = (search: string) =>
   useQuery({
     queryKey: ["admin-users", search],
     queryFn: async () => {
-      let query = supabase
+      let query = cloudflareCommunity
         .from("profiles")
         .select("id, username, display_name, avatar_url, role, xp, level, created_at")
         .order("created_at", { ascending: false })
@@ -84,7 +82,7 @@ export const usePlaytestApplications = () =>
   useQuery({
     queryKey: ["admin-playtest"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("playtest_applications")
         .select("*")
         .order("created_at", { ascending: false });
@@ -97,7 +95,7 @@ export const useWaitlist = () =>
   useQuery({
     queryKey: ["admin-waitlist"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("waitlist")
         .select("email, created_at")
         .order("created_at", { ascending: false });
@@ -126,7 +124,7 @@ const useAdminRpc = <TArgs,>(
 export const useReviewSubmission = () =>
   useAdminRpc(
     async (args: { id: string; approve: boolean; note: string }) => {
-      const { error } = await supabase.rpc("admin_review_submission", {
+      const { error } = await cloudflareCommunity.rpc("admin_review_submission", {
         p_submission_id: args.id,
         p_approve: args.approve,
         p_note: args.note,
@@ -141,7 +139,7 @@ export const useReviewSubmission = () =>
 export const useWipeScores = () =>
   useAdminRpc(
     async (args: { gameId: string }) => {
-      const { data, error } = await supabase.rpc("admin_wipe_scores", {
+      const { data, error } = await cloudflareCommunity.rpc("admin_wipe_scores", {
         p_game_id: args.gameId,
       });
       if (error) throw error;
@@ -154,7 +152,7 @@ export const useWipeScores = () =>
 export const useSetRole = () =>
   useAdminRpc(
     async (args: { userId: string; role: Role }) => {
-      const { error } = await supabase.rpc("admin_set_role", {
+      const { error } = await cloudflareCommunity.rpc("admin_set_role", {
         p_user_id: args.userId,
         p_role: args.role,
       });
@@ -168,7 +166,7 @@ export const useSetRole = () =>
 export const useUpdateGame = () =>
   useAdminRpc(
     async (args: { gameId: string; status?: string; featured?: boolean }) => {
-      const { error } = await supabase.rpc("admin_update_game", {
+      const { error } = await cloudflareCommunity.rpc("admin_update_game", {
         p_game_id: args.gameId,
         p_status: args.status ?? null,
         p_featured: args.featured ?? null,
@@ -183,7 +181,7 @@ export const useUpdateGame = () =>
 export const useSetSpotlight = () =>
   useAdminRpc(
     async (args: { gameId: string | null }) => {
-      const { error } = await supabase.rpc("admin_set_spotlight", {
+      const { error } = await cloudflareCommunity.rpc("admin_set_spotlight", {
         p_game_id: args.gameId,
       });
       if (error) throw error;
@@ -196,7 +194,7 @@ export const useSetSpotlight = () =>
 export const useSetLaunched = () =>
   useAdminRpc(
     async (args: { launched: boolean }) => {
-      const { error } = await supabase.rpc("admin_set_launched", {
+      const { error } = await cloudflareCommunity.rpc("admin_set_launched", {
         p_launched: args.launched,
       });
       if (error) throw error;
@@ -209,7 +207,7 @@ export const useSetLaunched = () =>
 export const useReviewPlaytest = () =>
   useAdminRpc(
     async (args: { id: string; approve: boolean }) => {
-      const { data, error } = await supabase.rpc("admin_review_playtest", {
+      const { data, error } = await cloudflareCommunity.rpc("admin_review_playtest", {
         p_application_id: args.id,
         p_approve: args.approve,
       });

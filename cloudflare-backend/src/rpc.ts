@@ -49,6 +49,48 @@ export async function communityRpc(request: Request, env: Bindings, input: Args)
       FROM ranked r JOIN games g ON g.id = r.game_id WHERE r.user_id = ? ORDER BY r.rank,g.title LIMIT 200`).bind(userId).all();
     return json({ data: rows.results });
   }
+  if (name === "get_rail_loadout" || name === "set_rail_loadout") {
+    const user = await player(request, env);
+    const writing = name === "set_rail_loadout";
+    const args = argsFor(input, writing ? ["p_game_id", "p_expected_player_id", "p_kit"] : ["p_game_id", "p_expected_player_id"]);
+    assertPlayerIntent(id(args.p_expected_player_id), user.id);
+    const gameId = id(args.p_game_id);
+    // Kit numbers are the Wasm init contract. Never accept a medal ID or
+    // another player's unlock list from the client.
+    const medals = gameId === "original:dead-end-depot" ? ["night-shift", "bell-breaker"]
+      : gameId === "original:cinder-run" ? ["fare-paid", "stamp-book"] : null;
+    if (!medals) throw new ApiError(400, "This game has no rail loadout.");
+    if (writing) {
+      const kit = args.p_kit;
+      if (kit === 0) {
+        await env.ARCADE_DB.prepare("DELETE FROM rail_loadouts WHERE user_id = ? AND game_id = ?").bind(user.id, gameId).run();
+      } else {
+        if (kit !== 1 && kit !== 2) throw new ApiError(400, "Choose a supported kit.");
+        const equipped = await env.ARCADE_DB.prepare(`INSERT INTO rail_loadouts (user_id,game_id,achievement_id)
+          SELECT ua.user_id,a.game_id,a.id FROM user_achievements ua
+          JOIN achievements a ON a.id = ua.achievement_id JOIN games g ON g.id = a.game_id
+          WHERE ua.user_id = ? AND a.game_id = ? AND a.slug = ? AND a.active = 1 AND g.status = 'published'
+          ON CONFLICT(user_id,game_id) DO UPDATE SET achievement_id = excluded.achievement_id
+          RETURNING achievement_id`).bind(user.id, gameId, medals[kit - 1]).first();
+        if (!equipped) throw new ApiError(403, "Earn this kit before equipping it.");
+      }
+      return json({ data: { equipped: kit } });
+    }
+    const { results } = await env.ARCADE_DB.prepare(`SELECT a.slug,l.achievement_id IS NOT NULL AS equipped
+      FROM user_achievements ua JOIN achievements a ON a.id = ua.achievement_id
+      JOIN games g ON g.id = a.game_id
+      LEFT JOIN rail_loadouts l ON l.user_id = ua.user_id AND l.game_id = a.game_id AND l.achievement_id = a.id
+      WHERE ua.user_id = ? AND a.game_id = ? AND a.active = 1 AND g.status = 'published'`)
+      .bind(user.id, gameId).all<{ slug: string; equipped: number }>();
+    const available = [0];
+    let equipped = 0;
+    medals.forEach((slug, index) => {
+      const medal = results.find(row => row.slug === slug);
+      if (medal) available.push(index + 1);
+      if (medal?.equipped) equipped = index + 1;
+    });
+    return json({ data: { available, equipped } });
+  }
   if (name === "unlock_achievement") {
     const user = await player(request, env);
     const args = argsFor(input, ["p_game_id", "p_slug", "p_expected_player_id"]), gameId = id(args.p_game_id), slug = id(args.p_slug);

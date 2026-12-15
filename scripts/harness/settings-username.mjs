@@ -13,8 +13,6 @@ const sourceRoot = new URL("../../src/", import.meta.url);
 const adapterUrl = new URL("lib/cloudflare-community.ts", sourceRoot).href;
 const mocks = new Map([
   ["@/contexts/AuthContext", "export const useAuth = () => globalThis.__settingsTestAuth;"],
-  ["@/lib/legacy-supabase", `export { cloudflareCommunity as supabase } from ${JSON.stringify(adapterUrl)};`],
-  ["@/lib/backend-config", "export const isCloudflareBackend = true;"],
   ["@/components/layout/SiteHeader", "export default function SiteHeader() { return null; }"],
   ["@/components/layout/SiteFooter", "export default function SiteFooter() { return null; }"],
   ["@/utils/toast", "export const showError = () => {}; export const showSuccess = () => {};"],

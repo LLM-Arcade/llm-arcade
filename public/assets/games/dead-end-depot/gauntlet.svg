@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="410" viewBox="0 0 560 410">
+  <!-- Sun-catcher: a faceted crystal suspended in an open brass cradle. -->
+  <g stroke="#261d18" stroke-width="8" stroke-linejoin="round">
+    <path fill="#46281e" d="m254 260 158-49 139 157v42H257l-78-65z"/>
+    <path fill="#804427" d="m245 236 68-64 94 48 101 154-80-13-28 30-66-66z"/>
+    <path fill="#e38334" d="m359 279 44-30 78 104-45-3z"/>
+    <path fill="#5c3324" d="m119 145 129-59 161 151-64 137-136 21-107-100z"/>
+    <path fill="#b16429" d="m126 124 132-46 68 36 97 139-60-11-104-88-89 33z"/>
+    <path fill="#eda33c" d="m188 69 99-3 42 34 10 69-41-15-21-45-90-9z"/>
+    <path fill="#fff098" d="m132 39 62-33 59 64-21 119-81 3-55-93z"/>
+    <path fill="#ffbe23" stroke-width="4" d="m194 8 18 82-56 95-25-88z"/>
+    <path fill="#e47417" stroke-width="4" d="m210 90 42-18-22 113-74 1z"/>
+    <path fill="#ffa332" d="m26 115 34-52 14 70 73 73 84-24 25-60 39 33-35 83-125 46-93-87z"/>
+    <path fill="#733a22" d="m27 119 54 65 65 52-11 47-93-86z"/>
+    <path fill="#ffc44e" d="m145 235 101-34 29-60 20 14-35 83-125 46z"/>
+    <path fill="#96522f" d="m170 264 103-45 46 76-90 46-62-13z"/>
+    <path fill="#312520" d="m180 286 110-44 15 20-105 51z"/>
+    <path fill="#c17c37" d="m210 348 119-76 33-61 60 53 29 63-65 83H203l-24-30z"/>
+    <path fill="#573122" d="m229 363 118-73 27-58 56 70-41 77-97 31h-52z"/>
+    <circle fill="#271f19" cx="315" cy="365" r="63"/>
+    <circle fill="#b86626" stroke="#ffd473" stroke-width="5" cx="315" cy="365" r="44"/>
+    <path fill="#ffe788" stroke-width="3" d="m315 324 9 30 30 10-30 8-9 34-9-34-31-8 31-10z"/>
+  </g>
+  <path fill="#fff8d7" d="m139 40 48-24-46 57-10 39-15-21zM68 147l75 63-14 6-53-35zm95 72 63-22-21 16-41 13zm114-85 6 13-25 49z"/>
+</svg>

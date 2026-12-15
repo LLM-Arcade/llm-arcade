@@ -1,12 +1,12 @@
 import ArcadeImage from "@/components/arcade/ArcadeImage";
-import { Suspense, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useArcadeBridge, sanitizeScore, type ArcadeScorePayload } from "@/lib/arcade-sdk";
 import { authCta } from "@/lib/known-player";
 import { gameRegistry } from "@/games/registry";
+import RailLocker from "@/games/rail-yard/RailLocker";
 import { useLeaderboard } from "@/hooks/useLeaderboard";
 import { useUnlockAchievement } from "@/hooks/useAchievements";
 import { gameArt, type Game } from "@/hooks/useGames";
@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { showError, showSuccess } from "@/utils/toast";
 import { Check, Loader2, Maximize, Minimize, Play, RotateCcw, ShieldCheck } from "lucide-react";
-import { isCloudflareBackend } from "@/lib/backend-config";
 import { arcadeData, arcadePost, savePlayerScore, ArcadeApiError } from "@/lib/arcade-api";
 import { captureAchievementIntent, captureScoreIntent, type ScoreIntent } from "@/lib/player-intent";
 
@@ -25,8 +24,23 @@ const HELD_SCORE_TTL_MS = 30 * 60_000;
 
 const heldKey = (slug: string) => `held-score:${slug}`;
 
+// Mount inside the locker and Suspense boundary: choosing a kit or waiting
+// for a module is not a play. A replay gets a new keyed run.
+function CabinetRun({ gameId, children }: { gameId: string; children: ReactNode }) {
+  const counted = useRef(false);
+  useEffect(() => {
+    if (counted.current) return;
+    counted.current = true;
+    void arcadePost(`/games/${encodeURIComponent(gameId)}/play`, {}).catch(() => {});
+  }, [gameId]);
+  return children;
+}
+
 const GamePlayer = ({ game }: { game: Game }) => {
-  const { user } = useAuth();
+  const { user, loading: loadingPlayer } = useAuth();
+  const waitingForCard = loadingPlayer && !user;
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -42,25 +56,15 @@ const GamePlayer = ({ game }: { game: Game }) => {
   const scoredRunRef = useRef(false);
   const runIdRef = useRef<string>(crypto.randomUUID());
 
-  const TrackAGame = gameRegistry[game.slug];
+  const TrackAGame = game.track === "A" ? gameRegistry[game.slug] : undefined;
 
   // Personal best (before this run — snapshotted into runPb at game over)
   const { data: personalBest } = useQuery({
     queryKey: ["personal-best", game.id, user?.id],
     enabled: !!user,
-    queryFn: async () => {
-      if (isCloudflareBackend) return (await arcadeData<{ score: number | null }>(`/games/${encodeURIComponent(game.id)}/personal-best`)).score;
-      const { data, error } = await supabase
-        .from("scores")
-        .select("score")
-        .eq("game_id", game.id)
-        .eq("user_id", user!.id)
-        .order("score", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      return data ? (data.score as number) : null;
-    },
+    queryFn: async ({ signal }) => (await arcadeData<{ score: number | null }>(
+      `/games/${encodeURIComponent(game.id)}/personal-best`, { signal },
+    )).score,
   });
 
   const { data: weeklyBoard } = useLeaderboard(game.id, "weekly");
@@ -76,19 +80,9 @@ const GamePlayer = ({ game }: { game: Game }) => {
   };
 
   const submit = useMutation({
-    mutationFn: async (intent: ScoreIntent) => {
-      if (isCloudflareBackend) {
-        await savePlayerScore(intent.playerId, { game_id: intent.gameId, run_id: intent.runId, score: intent.score, stats: intent.stats ?? null });
-        return;
-      }
-      const { error } = await supabase.from("scores").insert({
-        game_id: intent.gameId,
-        user_id: intent.playerId,
-        score: intent.score,
-        stats: intent.stats ?? null,
-      });
-      if (error) throw error;
-    },
+    mutationFn: (intent: ScoreIntent) => savePlayerScore(intent.playerId, {
+      game_id: intent.gameId, run_id: intent.runId, score: intent.score, stats: intent.stats ?? null,
+    }),
     onMutate: (intent) => {
       if (intent.runId === runIdRef.current && intent.gameId === game.id && intent.playerId === user?.id) setSubmitState("saving");
     },
@@ -182,17 +176,21 @@ const GamePlayer = ({ game }: { game: Game }) => {
   }, [user, game.slug]);
 
   useArcadeBridge(iframeRef, game.score_cap, {
-    onReady: () => setPhase((p) => (p === "loading" ? "playing" : p)),
+    onReady: () => {
+      setPhase((p) => (p === "loading" ? "playing" : p));
+      // Send keys to the game, not the page, as soon as it can take them.
+      iframeRef.current?.focus({ preventScroll: true });
+    },
     onScore: handleGameOver,
     onAchievement: handleAchievement,
   });
 
   // If a game never sends ARCADE_READY, assume it's playing after 5s
   useEffect(() => {
-    if (phase !== "loading") return;
+    if (phase !== "loading" || waitingForCard) return;
     const timer = setTimeout(() => setPhase("playing"), 5000);
     return () => clearTimeout(timer);
-  }, [phase]);
+  }, [phase, waitingForCard]);
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement);
@@ -200,16 +198,25 @@ const GamePlayer = ({ game }: { game: Game }) => {
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  const start = () => {
+  const start = useCallback(() => {
     setRun(null);
     setSubmitState("idle");
     scoredRunRef.current = false;
     runIdRef.current = crypto.randomUUID();
     setFrameKey((k) => k + 1);
     setPhase(TrackAGame ? "playing" : "loading");
-    if (isCloudflareBackend) void arcadePost(`/games/${encodeURIComponent(game.id)}/play`, {}).catch(() => {});
-    else void supabase.rpc("increment_play_count", { p_game_id: game.id });
-  };
+  }, [TrackAGame]);
+
+  useEffect(() => {
+    if (location.state?.play !== true) return;
+    const { pathname, search, hash, state } = location;
+    void navigate({ pathname, search, hash }, { replace: true, state: { ...state, play: false } });
+    // A restored entry (including a reload before the game loaded) is not a new click.
+    if (navigationType === "PUSH" && game.status === "published" && phase === "idle") {
+      window.scrollTo(0, 0);
+      start();
+    }
+  }, [location, navigate, navigationType, game.status, phase, start]);
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) {
@@ -279,6 +286,8 @@ const GamePlayer = ({ game }: { game: Game }) => {
               </p>
             </div>
           </>
+        ) : waitingForCard ? (
+          <p role="status" className="p-8 text-background">Opening player card…</p>
         ) : TrackAGame ? (
           <Suspense
             fallback={
@@ -287,24 +296,30 @@ const GamePlayer = ({ game }: { game: Game }) => {
               </div>
             }
           >
-            <TrackAGame
-              key={frameKey}
-              onScore={(p) => {
-                const score = sanitizeScore(p.score, game.score_cap);
-                if (score !== null) handleGameOver({ ...p, score });
-              }}
-              onAchievement={handleAchievement}
-            />
+            <RailLocker key={frameKey} gameId={game.id} playerId={user?.id}>
+              {kit => <CabinetRun gameId={game.id}>
+                <TrackAGame
+                  kit={kit}
+                  onScore={(p) => {
+                    const score = sanitizeScore(p.score, game.score_cap);
+                    if (score !== null) handleGameOver({ ...p, score });
+                  }}
+                  onAchievement={handleAchievement}
+                />
+              </CabinetRun>}
+            </RailLocker>
           </Suspense>
-        ) : game.html_path ? (
-          <iframe
-            key={frameKey}
-            ref={iframeRef}
-            src={game.html_path}
-            sandbox="allow-scripts"
-            title={game.title}
-            className="h-full w-full border-0"
-          />
+        ) : game.track === "B" && game.html_path ? (
+          <CabinetRun key={frameKey} gameId={game.id}>
+            <iframe
+              ref={iframeRef}
+              src={game.html_path}
+              // Mouse look needs pointer lock. Player uploads never get it.
+              sandbox={game.created_by ? "allow-scripts" : "allow-scripts allow-pointer-lock"}
+              title={game.title}
+              className="h-full w-full border-0"
+            />
+          </CabinetRun>
         ) : (
           <div className="flex h-full items-center justify-center p-6 text-center text-sm text-background/80">
             This cabinet is missing its game file — the operators have been
@@ -312,7 +327,7 @@ const GamePlayer = ({ game }: { game: Game }) => {
           </div>
         )}
 
-        {phase === "loading" && (
+        {phase === "loading" && !waitingForCard && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-foreground/50">
             <Loader2 className="h-7 w-7 animate-spin text-background" />
           </div>
@@ -323,7 +338,7 @@ const GamePlayer = ({ game }: { game: Game }) => {
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-foreground/70 p-4 backdrop-blur-sm">
             <div className="w-full max-w-xs rounded-2xl bg-card p-6 text-center shadow-lg">
               <p className="font-mono text-[10px] tracking-widest text-muted-foreground">
-                RUN OVER
+                {run.stats?.result === "won" ? "COMPLETE" : "RUN OVER"}
               </p>
               <p className="mt-1.5 font-mono text-5xl font-bold tabular-nums">
                 {run.score.toLocaleString()}
@@ -331,6 +346,7 @@ const GamePlayer = ({ game }: { game: Game }) => {
               <p className="mt-1 font-mono text-[10px] tracking-widest text-muted-foreground">
                 {game.score_label.toUpperCase()}
               </p>
+              {run.summary && <p className="mt-2 text-sm font-medium">{run.summary}</p>}
 
               {user && run.score > 0 && (
                 <p
@@ -411,7 +427,7 @@ const GamePlayer = ({ game }: { game: Game }) => {
               <span className="sr-only">Sandboxed game</span>
             </TooltipTrigger>
             <TooltipContent className="rounded-xl">
-              Uploaded game — runs in an isolated sandbox.
+              {game.created_by ? "Uploaded game — runs" : "Runs"} in an isolated sandbox.
             </TooltipContent>
           </Tooltip>
         )}

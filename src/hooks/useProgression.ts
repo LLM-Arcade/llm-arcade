@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
-import { isCloudflareBackend } from "@/lib/backend-config";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import { arcadeData } from "@/lib/arcade-api";
 import { useAuth, type Profile } from "@/contexts/AuthContext";
 import type { BadgeRarity } from "@/components/arcade/BadgeChip";
@@ -64,7 +63,7 @@ export const useProfileByUsername = (username: string) =>
   useQuery({
     queryKey: ["creator-profile", username],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("profiles")
         .select("*")
         .eq("username", username)
@@ -79,7 +78,7 @@ export const useUserBadges = (userId: string | undefined) =>
     queryKey: ["user-badges", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("user_badges")
         .select("badge_slug, detail, earned_at, badges(slug, name, description, rarity, icon, sort_order)")
         .eq("user_id", userId!);
@@ -94,7 +93,7 @@ export const useUserTopScores = (userId: string | undefined) =>
     queryKey: ["user-top-scores", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_user_top_scores", {
+      const { data, error } = await cloudflareCommunity.rpc("get_user_top_scores", {
         p_user_id: userId!,
       });
       if (error) throw error;
@@ -107,7 +106,7 @@ export const useUserUnlocks = (userId: string | undefined) =>
     queryKey: ["user-unlocks", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("user_achievements")
         .select("unlocked_at, achievements(name, xp, games(slug, title))")
         .eq("user_id", userId!)
@@ -123,7 +122,7 @@ export const useActivity = (userId?: string, limit = 20) =>
   useQuery({
     queryKey: ["activity", userId ?? "global", limit],
     queryFn: async () => {
-      let query = supabase
+      let query = cloudflareCommunity
         .from("activity_events")
         .select(
           "*, profiles(username, display_name, avatar_url), games(slug, title)",
@@ -141,16 +140,7 @@ export const useActivity = (userId?: string, limit = 20) =>
 export const useRecentScores = (limit = 14) =>
   useQuery({
     queryKey: ["recent-scores", limit],
-    queryFn: async () => {
-      if (isCloudflareBackend) return (await arcadeData<TickerScore[]>("/recent-scores")).slice(0, limit);
-      const { data, error } = await supabase
-        .from("scores")
-        .select("id, score, created_at, profiles(username), games(slug, title, score_label)")
-        .order("created_at", { ascending: false })
-        .limit(limit);
-      if (error) throw error;
-      return (data ?? []) as unknown as TickerScore[];
-    },
+    queryFn: async ({ signal }) => (await arcadeData<TickerScore[]>("/recent-scores", { signal })).slice(0, limit),
     staleTime: 15_000,
   });
 
@@ -160,13 +150,13 @@ export const useFollowCounts = (userId: string | undefined) =>
     enabled: !!userId,
     queryFn: async () => {
       const [followers, following] = await Promise.all([
-        supabase
+        cloudflareCommunity
           .from("follows")
-          .select("*", { count: "exact", head: true })
+          .select("*", { head: true })
           .eq("followee_id", userId!),
-        supabase
+        cloudflareCommunity
           .from("follows")
-          .select("*", { count: "exact", head: true })
+          .select("*", { head: true })
           .eq("follower_id", userId!),
       ]);
       if (followers.error) throw followers.error;
@@ -181,7 +171,7 @@ export const useIsFollowing = (targetId: string | undefined) => {
     queryKey: ["is-following", user?.id, targetId],
     enabled: !!user && !!targetId && user.id !== targetId,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflareCommunity
         .from("follows")
         .select("follower_id")
         .eq("follower_id", user!.id)
@@ -199,14 +189,14 @@ export const useToggleFollow = (targetId: string) => {
   return useMutation({
     mutationFn: async (isFollowing: boolean) => {
       if (isFollowing) {
-        const { error } = await supabase
+        const { error } = await cloudflareCommunity
           .from("follows")
           .delete()
           .eq("follower_id", user!.id)
           .eq("followee_id", targetId);
         if (error) throw error;
       } else {
-        const { error } = await supabase
+        const { error } = await cloudflareCommunity
           .from("follows")
           .insert({ follower_id: user!.id, followee_id: targetId });
         if (error) throw error;

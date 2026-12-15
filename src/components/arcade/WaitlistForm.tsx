@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { supabase } from "@/lib/legacy-supabase";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Check, Loader2 } from "lucide-react";
@@ -15,9 +15,8 @@ const WaitlistForm = () => {
     e.preventDefault();
     if (status !== "idle") return;
     setStatus("loading");
-    const { error } = await supabase.from("waitlist").insert({ email: email.trim() });
-    if (error && error.code !== "23505") {
-      // 23505 = already signed up — treat as success
+    const { error } = await cloudflareCommunity.from("waitlist").insert({ email: email.trim() });
+    if (error) {
       showError("Couldn't sign you up. Try again in a moment.");
       setStatus("idle");
       return;

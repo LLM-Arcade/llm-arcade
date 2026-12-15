@@ -42,4 +42,6 @@ if (bad.length) {
   console.error(`KEY parse failed, missing or empty: ${bad.join(', ')}`);
   process.exit(1);
 }
-console.log(JSON.stringify({ ...parsed, known }, null, 1));
+// Opt in only from the separately reviewed key, never from the candidate app.
+const blockedGuestStartup = text.split(/\r?\n/).includes('- Expected blocked startup: `POST /api/auth/guest` with JSON `{}`.');
+console.log(JSON.stringify({ ...parsed, known, blockedGuestStartup }, null, 1));

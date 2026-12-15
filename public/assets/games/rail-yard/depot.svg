@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="384" viewBox="0 0 384 192">
+  <defs>
+    <g id="window">
+      <path fill="#261e18" d="M0 0h56v74H0z"/>
+      <path fill="#fe9d39" d="M6 6h19v27H6zm25 0h19v27H31zM6 39h19v28H6zm25 0h19v28H31z"/>
+      <path fill="#ffdf7b" d="m6 6 17 0L6 24zm25 0h13L31 20z"/>
+      <path fill="#30211b" d="m4 39 11 8 4-8 6 19v9H4zm27 28 7-16 12 8v10z"/>
+      <path fill="#9d5933" d="M-4 73h64v7H-4z"/>
+    </g>
+    <pattern id="wood" width="17" height="52" patternUnits="userSpaceOnUse">
+      <path fill="#643a28" d="M0 0h17v52H0z"/><path fill="#885135" d="M1 0h3v52H1z"/>
+      <path fill="#462b20" d="M14 0h3v52h-3zM8 0l2 31-2 14z"/>
+    </pattern>
+  </defs>
+  <path fill="url(#wood)" d="M0 0h384v192H0z"/>
+  <path fill="#34221b" d="M0 0h384v22H0zm0 51h384v14L0 83zm0 118h384v23H0z"/>
+  <path fill="#241d19" d="M2 0h11v184H2zM371 0h11v184h-11zM0 49h384v10H0z"/>
+  <use href="#window" x="26" y="78"/><use href="#window" x="94" y="78"/>
+  <use href="#window" x="234" y="78"/><use href="#window" x="302" y="78"/>
+  <path fill="#261c19" d="M159 71h66v115h-66z"/>
+  <path fill="#794229" d="M164 76h55v102h-55z"/>
+  <path fill="#311f19" d="M170 80h43v48h-43zm0 55h43v35h-43z"/>
+  <path fill="#f6b945" d="M176 85h14v37h-14zm19 0h12v37h-12z"/>
+  <path fill="#af6a3f" d="M0 17h384v6H0zm0 28h384v5H0zm0 133h384v4H0z"/>
+  <path fill="#331f19" stroke="#dfa159" stroke-width="2" d="M110 9h164v45H110z"/>
+  <g fill="#ffcf7a" fill-rule="evenodd">
+    <path d="M124 18h13l8 7v14l-8 7h-13zm6 5v18h5l4-4V27l-4-4zM151 18h18v5h-12v6h10v5h-10v7h12v5h-18zm24 0h15l6 5v9l-6 5h-9v9h-6zm6 5v9h6l3-2v-5l-3-2zm27-5h10l6 6v16l-6 6h-10l-6-6V24zm2 5-2 3v12l2 3h6l2-3V26l-2-3zm21-5h26v6h-10v22h-6V24h-10z"/>
+  </g>
+  <path fill="#37231b" d="m15 119 73-24 4 10-73 25zm216-24 59 33-7 9-59-33zM300 144l62-51 7 7-62 53z"/>
+</svg>

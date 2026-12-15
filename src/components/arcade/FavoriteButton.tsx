@@ -1,8 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/legacy-supabase";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { cloudflareCommunity } from "@/lib/cloudflare-community";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGameSocialSummary } from "@/hooks/useGameSocialSummary";
-import { isCloudflareBackend } from "@/lib/backend-config";
 import { showError } from "@/utils/toast";
 import { Heart } from "lucide-react";
 import type { Game } from "@/hooks/useGames";
@@ -12,42 +11,27 @@ const FavoriteButton = ({ game }: { game: Game }) => {
   const queryClient = useQueryClient();
   const { data: summary } = useGameSocialSummary(game.id);
 
-  const { data: favorites } = useQuery({
-    queryKey: ["favorites", game.id],
-    enabled: !isCloudflareBackend,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("favorites")
-        .select("user_id")
-        .eq("game_id", game.id);
-      if (error) throw error;
-      return data as { user_id: string }[];
-    },
-  });
-
-  const count = isCloudflareBackend ? summary?.favorite_count ?? 0 : favorites?.length ?? 0;
-  const mine = isCloudflareBackend
-    ? !!user && !!summary?.is_favorite
-    : !!user && !!favorites?.some((f) => f.user_id === user.id);
+  const count = summary?.favorite_count ?? 0;
+  const mine = !!user && !!summary?.is_favorite;
 
   const toggle = useMutation({
     mutationFn: async () => {
       if (mine) {
-        const { error } = await supabase
+        const { error } = await cloudflareCommunity
           .from("favorites")
           .delete()
           .eq("game_id", game.id)
           .eq("user_id", user!.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase
+        const { error } = await cloudflareCommunity
           .from("favorites")
           .insert({ game_id: game.id, user_id: user!.id });
         if (error) throw error;
       }
     },
     onSuccess: () => queryClient.invalidateQueries({
-      queryKey: [isCloudflareBackend ? "game-social-summary" : "favorites", game.id],
+      queryKey: ["game-social-summary", game.id],
     }),
     onError: () => showError("Couldn't update your favorites."),
   });
@@ -58,7 +42,7 @@ const FavoriteButton = ({ game }: { game: Game }) => {
       aria-pressed={mine}
       onClick={() => {
         if (!user) {
-          showError("Sign in to favorite games.");
+          showError("Your player card is unavailable. Reload to try again.");
           return;
         }
         toggle.mutate();

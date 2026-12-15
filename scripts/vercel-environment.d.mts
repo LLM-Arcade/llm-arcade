@@ -10,5 +10,4 @@ export function createVercelConfig(env: BuildEnvironment): {
 export function checkedBuildSettings(env: BuildEnvironment, publicEnv: BuildEnvironment, expectedTarget?: string): {
   target: DeploymentTarget;
   publishableKey: string;
-  forceCloudflare: boolean;
 };

@@ -65,6 +65,5 @@ export function checkedBuildSettings(env, publicEnv, expectedTarget = env.ARCADE
   return {
     target,
     publishableKey: validPublishableKey(target, publicEnv.VITE_CLERK_PUBLISHABLE_KEY),
-    forceCloudflare: Boolean(expectedTarget || env.VERCEL_ENV || env.VERCEL_TARGET_ENV || env.VERCEL === "1"),
   };
 }
