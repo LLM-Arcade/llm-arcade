@@ -42,6 +42,8 @@ const SiteHeader = () => {
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-3 sm:gap-5">
           <form role="search" className="hidden min-w-0 items-center gap-2.5 rounded-full bg-card px-4 ring-1 ring-foreground/15 focus-within:ring-2 focus-within:ring-terra sm:flex"
+            // Keep typing out of window-level cabinet shortcuts. Keyup still releases held controls.
+            onKeyDown={event => event.stopPropagation()}
             onSubmit={event => {
               event.preventDefault();
               const term = String(new FormData(event.currentTarget).get("q") ?? "").trim();

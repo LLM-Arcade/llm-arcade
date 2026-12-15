@@ -1,6 +1,6 @@
 import ArcadeImage from "@/components/arcade/ArcadeImage";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useArcadeBridge, sanitizeScore, type ArcadeScorePayload } from "@/lib/arcade-sdk";
@@ -24,8 +24,23 @@ const HELD_SCORE_TTL_MS = 30 * 60_000;
 
 const heldKey = (slug: string) => `held-score:${slug}`;
 
-const GamePlayer = ({ game, autoPlay = false }: { game: Game; autoPlay?: boolean }) => {
+// Mount inside the locker and Suspense boundary: choosing a kit or waiting
+// for a module is not a play. A replay gets a new keyed run.
+function CabinetRun({ gameId, children }: { gameId: string; children: ReactNode }) {
+  const counted = useRef(false);
+  useEffect(() => {
+    if (counted.current) return;
+    counted.current = true;
+    void arcadePost(`/games/${encodeURIComponent(gameId)}/play`, {}).catch(() => {});
+  }, [gameId]);
+  return children;
+}
+
+const GamePlayer = ({ game }: { game: Game }) => {
   const { user, loading: loadingPlayer } = useAuth();
+  const waitingForCard = loadingPlayer && !user;
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -168,10 +183,10 @@ const GamePlayer = ({ game, autoPlay = false }: { game: Game; autoPlay?: boolean
 
   // If a game never sends ARCADE_READY, assume it's playing after 5s
   useEffect(() => {
-    if (phase !== "loading") return;
+    if (phase !== "loading" || waitingForCard) return;
     const timer = setTimeout(() => setPhase("playing"), 5000);
     return () => clearTimeout(timer);
-  }, [phase]);
+  }, [phase, waitingForCard]);
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement);
@@ -186,15 +201,18 @@ const GamePlayer = ({ game, autoPlay = false }: { game: Game; autoPlay?: boolean
     runIdRef.current = crypto.randomUUID();
     setFrameKey((k) => k + 1);
     setPhase(TrackAGame ? "playing" : "loading");
-    void arcadePost(`/games/${encodeURIComponent(game.id)}/play`, {}).catch(() => {});
-  }, [TrackAGame, game.id]);
+  }, [TrackAGame]);
 
   useEffect(() => {
-    if (autoPlay && game.status === "published" && phase === "idle") {
+    if (location.state?.play !== true) return;
+    const { pathname, search, hash, state } = location;
+    void navigate({ pathname, search, hash }, { replace: true, state: { ...state, play: false } });
+    // A restored entry (including a reload before the game loaded) is not a new click.
+    if (navigationType === "PUSH" && game.status === "published" && phase === "idle") {
       window.scrollTo(0, 0);
       start();
     }
-  }, [autoPlay, game.status, phase, start]);
+  }, [location, navigate, navigationType, game.status, phase, start]);
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) {
@@ -264,6 +282,8 @@ const GamePlayer = ({ game, autoPlay = false }: { game: Game; autoPlay?: boolean
               </p>
             </div>
           </>
+        ) : waitingForCard ? (
+          <p role="status" className="p-8 text-background">Opening player card…</p>
         ) : TrackAGame ? (
           <Suspense
             fallback={
@@ -272,26 +292,29 @@ const GamePlayer = ({ game, autoPlay = false }: { game: Game; autoPlay?: boolean
               </div>
             }
           >
-            <RailLocker key={frameKey} gameId={game.id} playerId={user?.id} loading={loadingPlayer}>
-              {kit => <TrackAGame
-                kit={kit}
-                onScore={(p) => {
-                  const score = sanitizeScore(p.score, game.score_cap);
-                  if (score !== null) handleGameOver({ ...p, score });
-                }}
-                onAchievement={handleAchievement}
-              />}
+            <RailLocker key={frameKey} gameId={game.id} playerId={user?.id}>
+              {kit => <CabinetRun gameId={game.id}>
+                <TrackAGame
+                  kit={kit}
+                  onScore={(p) => {
+                    const score = sanitizeScore(p.score, game.score_cap);
+                    if (score !== null) handleGameOver({ ...p, score });
+                  }}
+                  onAchievement={handleAchievement}
+                />
+              </CabinetRun>}
             </RailLocker>
           </Suspense>
         ) : game.track === "B" && game.html_path ? (
-          <iframe
-            key={frameKey}
-            ref={iframeRef}
-            src={game.html_path}
-            sandbox="allow-scripts"
-            title={game.title}
-            className="h-full w-full border-0"
-          />
+          <CabinetRun key={frameKey} gameId={game.id}>
+            <iframe
+              ref={iframeRef}
+              src={game.html_path}
+              sandbox="allow-scripts"
+              title={game.title}
+              className="h-full w-full border-0"
+            />
+          </CabinetRun>
         ) : (
           <div className="flex h-full items-center justify-center p-6 text-center text-sm text-background/80">
             This cabinet is missing its game file — the operators have been
@@ -299,7 +322,7 @@ const GamePlayer = ({ game, autoPlay = false }: { game: Game; autoPlay?: boolean
           </div>
         )}
 
-        {phase === "loading" && (
+        {phase === "loading" && !waitingForCard && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-foreground/50">
             <Loader2 className="h-7 w-7 animate-spin text-background" />
           </div>

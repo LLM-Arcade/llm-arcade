@@ -1,5 +1,5 @@
 import ArcadeImage from "@/components/arcade/ArcadeImage";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
 import GamePlayer from "@/components/arcade/GamePlayer";
@@ -17,7 +17,6 @@ const tabTriggerClass =
 
 const GameDetail = () => {
   const { slug = "" } = useParams();
-  const location = useLocation();
   const { data: game, isLoading, isError, refetch } = useGame(slug);
   const { data: games } = useGames();
 
@@ -82,7 +81,7 @@ const GameDetail = () => {
 
         {/* The cabinet is the hero: full content width, centered, above the fold */}
         <div className="fade-up mt-4" style={{ animationDelay: "60ms" }}>
-          <GamePlayer key={game.id} game={game} autoPlay={location.state?.play === true} />
+          <GamePlayer key={game.id} game={game} />
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">

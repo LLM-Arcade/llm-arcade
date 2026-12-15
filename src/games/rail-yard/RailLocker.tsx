@@ -15,16 +15,15 @@ const cart = [
 ];
 
 type Loadout = { available: number[]; equipped: number };
-type Props = { gameId: string; playerId?: string; loading: boolean; children: (kit: number) => ReactNode };
+type Props = { gameId: string; playerId?: string; children: (kit: number) => ReactNode };
 
-export default function RailLocker({ gameId, playerId, loading, children }: Props) {
+export default function RailLocker({ gameId, playerId, children }: Props) {
   const kits = gameId === "original:dead-end-depot" ? depot : gameId === "original:cinder-run" ? cart : null;
-  if (!kits) return children(0);
-  if (!playerId) return loading ? <p role="status" className="p-8 text-background">Opening player card…</p> : children(0);
+  if (!kits || !playerId) return children(0);
   return <Locker key={playerId} gameId={gameId} playerId={playerId} kits={kits}>{children}</Locker>;
 }
 
-function Locker({ gameId, playerId, kits, children }: Required<Omit<Props, "loading">> & { kits: typeof depot }) {
+function Locker({ gameId, playerId, kits, children }: Required<Props> & { kits: typeof depot }) {
   const [started, start] = useState<number>();
   const args = { p_game_id: gameId, p_expected_player_id: playerId };
   const card = useQuery({
